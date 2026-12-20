@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta de la suerte</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="luces"></div>
+
+    <main class="inicio">
+        <section class="inicio-logo">
+            <img src="imagen_logo_ruleta.png" alt="Ruleta de la suerte">
+        </section>
+
+        <section class="tarjeta">
+            <h1>Nueva partida</h1>
+            <p class="subtitulo">6 paneles · el último con <span class="dorado">BOTE</span> · cuidado con la <span class="negro">BANCARROTA</span></p>
+
+            <div class="campo jugador-1">
+                <span class="ficha">1</span>
+                <input type="text" id="nameU1" placeholder="Primer jugador" maxlength="14" autocomplete="off">
+            </div>
+            <div class="campo jugador-2">
+                <span class="ficha">2</span>
+                <input type="text" id="nameU2" placeholder="Segundo jugador" maxlength="14" autocomplete="off">
+            </div>
+            <div class="campo jugador-3">
+                <span class="ficha">3</span>
+                <input type="text" id="nameU3" placeholder="Tercer jugador (opcional)" maxlength="14" autocomplete="off">
+            </div>
+
+            <div class="archivo">
+                <span id="infoArchivo" class="info-archivo">Ningún archivo elegido</span>
+                <button type="button" class="btn btn-secundario btn-pequeno" id="btnArchivo">📂 Usar otro archivo</button>
+                <input type="file" id="fileInput" accept=".csv,.CSV,.txt" hidden>
+            </div>
+
+            <div class="historial">
+                <span id="infoHistorial"></span>
+                <button type="button" class="enlace" id="btnReiniciarHistorial">Reiniciar historial</button>
+            </div>
+
+            <p id="aviso" class="aviso"></p>
+
+            <button type="button" class="btn btn-jugar" id="btnJugar">JUGAR</button>
+
+            <details class="reglas">
+                <summary>Cómo se juega</summary>
+                <ul>
+                    <li>Gira la ruleta y di una consonante: ganas el valor del gajo por cada vez que aparezca.</li>
+                    <li>Comprar una vocal cuesta 50 puntos del panel.</li>
+                    <li><b>Pierde turno</b> pasa al siguiente jugador. <b>Bancarrota</b> deja tu marcador a 0.</li>
+                    <li><b>Comodín</b>, <b>Todas las vocales</b> y <b>Me lo quedo</b>: si caes en ellos te los guardas para toda la partida, vuelves a girar y el gajo desaparece de la ruleta.</li>
+                    <li><b>Comodín</b>: úsalo para no perder el turno cuando falles (no sirve contra la Bancarrota).</li>
+                    <li><b>Todas las vocales</b>: descubre de golpe las vocales que queden en el panel.</li>
+                    <li><b>Me lo quedo</b>: roba a otro jugador su Comodín o su Todas las vocales.</li>
+                    <li><b>Sorpresa</b>: puede ser x2, puntos al azar, Bancarrota, Pierde turno o un castigo de 1 o 2 turnos sin jugar.</li>
+                    <li>En cada partida, uno de los paneles del 2 al 5 es especial: o un <b>panel rápido</b> (las letras salen solas y quien maneja el juego pulsa el color, o la tecla 1, 2, 3, de quien quiera resolver) o un <b>panel pregunta</b>.</li>
+                    <li>El ganador juega el <b>panel final</b>: elige un sobre, recibe R F T L O, elige 3 consonantes y 1 vocal y tiene de 20 a 30 segundos (según lo larga que sea la frase).</li>
+                    <li>💡 Una <b>pista del presentador</b> por panel.</li>
+                    <li>En el <b>panel pregunta</b>, quien la resuelve puede ganar 200 puntos más si acierta la respuesta.</li>
+                    <li><b>Bote</b> (solo en el último panel): si caes en él y aciertas la consonante, te llevas todo lo acumulado en ese panel.</li>
+                </ul>
+            </details>
+        </section>
+    </main>
+
+<!-- Frases incluidas: se cargan solas. Si no existe frases.js, se pide un CSV con el botón. -->
+<script src="frases.js"></script>
+<script>
+    // Frases ("CATEGORIA:FRASE" separadas por ";")
+    let frasesCSV = [];
+
+    function leerFrases(texto) {
+        const lista = texto.split(";")
+            .map(f => f.replace(/\s+/g, " ").trim())
+            .filter(f => f.length > 0 && f.indexOf(":") > 0);
+        return [...new Set(lista)];   // sin duplicadas
+    }
+
+    /* ----- Historial de frases ya jugadas (se guarda en el navegador) ----- */
+    const CLAVE_HISTORIAL = "ruleta_frases_jugadas";
+
+    function leerHistorial() {
+        try { return new Set(JSON.parse(localStorage.getItem(CLAVE_HISTORIAL)) || []); }
+        catch (e) { return new Set(); }
+    }
+    function guardarHistorial(conjunto) {
+        try { localStorage.setItem(CLAVE_HISTORIAL, JSON.stringify([...conjunto])); } catch (e) { }
+    }
+    // Frases del archivo actual que todavía no han salido
+    function frasesSinJugar() {
+        const jugadas = leerHistorial();
+        return frasesCSV.filter(f => !jugadas.has(f));
+    }
+    function pintarHistorial() {
+        const el = document.getElementById("infoHistorial");
+        if (frasesCSV.length === 0) { el.textContent = ""; return; }
+        const quedan = frasesSinJugar().length;
+        el.textContent = `Quedan ${quedan} de ${frasesCSV.length} frases sin salir`;
+    }
+    document.getElementById("btnReiniciarHistorial").addEventListener("click", () => {
+        if (!confirm("¿Borrar el historial? Las frases que ya han salido podrán volver a salir.")) return;
+        localStorage.removeItem(CLAVE_HISTORIAL);
+        pintarHistorial();
+    });
+
+    // Al arrancar: usar las frases de frases.js si está
+    if (typeof FRASES_INCLUIDAS === "string") {
+        frasesCSV = leerFrases(FRASES_INCLUIDAS);
+        const info = document.getElementById("infoArchivo");
+        info.textContent = `✔ ${frasesCSV.length} frases cargadas`;
+        info.className = "info-archivo ok";
+        pintarHistorial();
+    } else {
+        document.getElementById("btnArchivo").textContent = "📂 Elegir archivo de frases";
+    }
+
+    // Nombres siempre en mayúsculas
+    ["nameU1", "nameU2", "nameU3"].forEach(id => {
+        document.getElementById(id).addEventListener("input", function () {
+            this.value = this.value.toUpperCase();
+        });
+    });
+
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("btnArchivo").addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", function (event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            frasesCSV = leerFrases(e.target.result);
+            const info = document.getElementById("infoArchivo");
+            if (frasesCSV.length < 9) {
+                info.textContent = `${file.name}: solo tiene ${frasesCSV.length} frases válidas (hacen falta 9)`;
+                info.className = "info-archivo error";
+            } else {
+                info.textContent = `✔ ${file.name} · ${frasesCSV.length} frases`;
+                info.className = "info-archivo ok";
+                pintarHistorial();
+            }
+            document.getElementById("aviso").textContent = "";
+        };
+        reader.readAsText(file);
+    });
+
+    function aviso(texto) {
+        const a = document.getElementById("aviso");
+        a.textContent = texto;
+        a.classList.remove("sacudir");
+        void a.offsetWidth;
+        a.classList.add("sacudir");
+    }
+
+    document.getElementById("btnJugar").addEventListener("click", guardaryenviar);
+
+    function guardaryenviar() {
+        const n1 = document.getElementById("nameU1").value.trim();
+        const n2 = document.getElementById("nameU2").value.trim();
+        const n3 = document.getElementById("nameU3").value.trim();
+
+        if (n1.length == 0 || n2.length == 0) {
+            aviso("Al menos hay que poner el nombre de dos jugadores.");
+            return;
+        }
+        if (frasesCSV.length < 9) {
+            aviso("Elige un archivo de frases con al menos 9 frases.");
+            return;
+        }
+
+        sessionStorage.clear();
+        sessionStorage.setItem("user1", n1);
+        sessionStorage.setItem("user2", n2);
+        if (n3.length > 0) {
+            sessionStorage.setItem("user3", n3);
+            sessionStorage.setItem("num_juga", 3);
+        } else {
+            sessionStorage.setItem("num_juga", 2);
+        }
+
+        // Frases al azar sin repetir las de partidas anteriores (si se acaban, nuevo ciclo).
+        // Las de categoría PREGUNTA ("PREGUNTA:¿...?|RESPUESTA") solo salen en el panel 3.
+        const esPregunta = f => f.toUpperCase().startsWith("PREGUNTA:") && f.indexOf("|") > 0;
+        const preguntas = frasesCSV.filter(esPregunta);
+        const normales  = frasesCSV.filter(f => !esPregunta(f));
+        let jugadas = leerHistorial();
+
+        function elegirDe(lista, n, yaElegidas) {
+            const out = [];
+            let pendientes = lista.filter(f => !jugadas.has(f) && !yaElegidas.includes(f));
+            while (out.length < n && lista.length > 0) {
+                if (pendientes.length === 0) {
+                    lista.forEach(f => jugadas.delete(f));     // nuevo ciclo para esta lista
+                    pendientes = lista.filter(f => !yaElegidas.includes(f) && !out.includes(f));
+                    if (pendientes.length === 0) break;
+                }
+                const k = Math.floor(Math.random() * pendientes.length);
+                out.push(pendientes.splice(k, 1)[0]);
+            }
+            return out;
+        }
+
+        // En cada partida hay UN panel especial: o panel rápido (pulsadores) o panel pregunta,
+        // al azar y en uno de los paneles 2 a 5 (nunca el primero ni el sexto).
+        const NOMBRES = ["panel1", "panel2", "panel3", "panel4", "panel5", "panel6", "panel_desempate", "panel_final"];
+        const posEspecial = 2 + Math.floor(Math.random() * 4);
+        const PANEL_PREGUNTA = "panel" + posEspecial;
+        const quierePregunta = Math.random() < 0.5 && preguntas.length > 0;
+        const pregunta = quierePregunta ? elegirDe(preguntas, 1, []) : [];
+        sessionStorage.setItem("especial", pregunta.length ? "pregunta" : "rapido");
+        sessionStorage.setItem("panel_especial", posEspecial);
+        const huecos = NOMBRES.filter(nm => !(nm === PANEL_PREGUNTA && pregunta.length));
+        const elegidas = elegirDe(normales, huecos.length, []);
+        if (elegidas.length < huecos.length) {
+            aviso("No hay frases suficientes en el archivo.");
+            return;
+        }
+        huecos.forEach((nm, i) => sessionStorage.setItem(nm, elegidas[i]));
+        if (pregunta.length) sessionStorage.setItem(PANEL_PREGUNTA, pregunta[0]);
+        [...elegidas, ...pregunta].forEach(f => jugadas.add(f));
+        guardarHistorial(jugadas);
+
+        // Sorteo de quién empieza entre los jugadores que hay (2 o 3)
+        const numJugadores = Number(sessionStorage.getItem("num_juga"));
+        sessionStorage.setItem("orden", Math.floor(Math.random() * numJugadores));
+        sessionStorage.setItem("estado", "nuevo");
+
+        window.location.href = "panel.html";
+    }
+</script>
+</body>
+</html>

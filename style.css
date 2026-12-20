@@ -1,0 +1,175 @@
+/* ====== Tema común: noche de plató ====== */
+:root {
+    --fondo-1: #0b0730;
+    --fondo-2: #1c0f5c;
+    --fondo-3: #05273f;
+    --oro: #ffc93c;
+    --oro-osc: #e09b0b;
+    --cian: #34e0ff;
+    --texto: #f4f1ff;
+    --j1: #ffd93b;
+    --j2: #3aa0ff;
+    --j3: #ff5a4e;
+    --cristal: rgba(255, 255, 255, 0.07);
+    --borde-cristal: rgba(255, 255, 255, 0.16);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Poppins", "Segoe UI", Arial, sans-serif;
+    color: var(--texto);
+    background:
+        radial-gradient(ellipse at 20% -10%, rgba(255, 70, 200, 0.35), transparent 55%),
+        radial-gradient(ellipse at 85% 0%, rgba(52, 224, 255, 0.30), transparent 50%),
+        radial-gradient(ellipse at 50% 120%, rgba(255, 201, 60, 0.22), transparent 60%),
+        linear-gradient(160deg, var(--fondo-1), var(--fondo-2) 55%, var(--fondo-3));
+    background-attachment: fixed;
+    overflow-x: hidden;
+}
+
+/* puntitos de luz de fondo */
+.luces {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(2px 2px at 10% 20%, #fff8, transparent),
+        radial-gradient(2px 2px at 30% 70%, #fff6, transparent),
+        radial-gradient(1.5px 1.5px at 55% 30%, #fff9, transparent),
+        radial-gradient(2px 2px at 75% 80%, #fff5, transparent),
+        radial-gradient(1.5px 1.5px at 90% 15%, #fff8, transparent),
+        radial-gradient(2px 2px at 45% 90%, #fff4, transparent),
+        radial-gradient(1.5px 1.5px at 65% 55%, #fff6, transparent);
+    animation: titilar 4s ease-in-out infinite alternate;
+}
+@keyframes titilar { from { opacity: .5; } to { opacity: 1; } }
+
+/* ====== Botones ====== */
+.btn {
+    font-family: inherit;
+    font-weight: 800;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .2s ease, filter .2s ease;
+}
+.btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .35; cursor: not-allowed; filter: grayscale(.6); }
+
+.btn-jugar {
+    width: 100%;
+    margin-top: 10px;
+    padding: 16px;
+    font-family: "Bebas Neue", "Poppins", sans-serif;
+    font-size: 34px;
+    letter-spacing: 4px;
+    color: #2a1600;
+    background: linear-gradient(180deg, #ffe27a, var(--oro) 45%, var(--oro-osc));
+    box-shadow: 0 6px 0 #a86a00, 0 10px 30px rgba(255, 201, 60, .45);
+}
+.btn-secundario {
+    padding: 12px 18px;
+    font-size: 16px;
+    color: var(--texto);
+    background: var(--cristal);
+    border: 1px solid var(--borde-cristal);
+}
+
+/* ====== Pantalla de inicio ====== */
+.inicio {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 60px;
+    padding: 40px;
+    flex-wrap: wrap;
+}
+.inicio-logo img {
+    width: min(460px, 80vw);
+    filter: drop-shadow(0 0 40px rgba(255, 201, 60, .45));
+    animation: flotar 5s ease-in-out infinite;
+}
+@keyframes flotar { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+.tarjeta {
+    width: min(480px, 92vw);
+    padding: 34px 34px 26px;
+    border-radius: 26px;
+    background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+    border: 1px solid var(--borde-cristal);
+    box-shadow: 0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2);
+    backdrop-filter: blur(12px);
+}
+.tarjeta h1 {
+    margin: 0;
+    font-family: "Bebas Neue", "Poppins", sans-serif;
+    font-size: 52px;
+    letter-spacing: 3px;
+    color: var(--oro);
+    text-shadow: 0 0 24px rgba(255, 201, 60, .5);
+}
+.subtitulo { margin: 4px 0 24px; opacity: .85; font-size: 14px; }
+.dorado { color: var(--oro); font-weight: 800; }
+.negro { background: #000; color: #fff; padding: 1px 6px; border-radius: 4px; font-weight: 800; }
+
+.campo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 6px 6px 6px 8px;
+    border-radius: 16px;
+    background: rgba(0,0,0,.25);
+    border: 2px solid transparent;
+    transition: border-color .2s;
+}
+.campo:focus-within { border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 50%, transparent); }
+.campo.jugador-1 { --c: var(--j1); }
+.campo.jugador-2 { --c: var(--j2); }
+.campo.jugador-3 { --c: var(--j3); }
+.ficha {
+    flex: none;
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    font-weight: 800;
+    color: #111;
+    background: var(--c);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.2);
+}
+.campo input {
+    flex: 1;
+    min-width: 0;
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--texto);
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 8px 4px;
+    letter-spacing: 1px;
+}
+.campo input::placeholder { color: rgba(255,255,255,.4); font-weight: 400; text-transform: none; }
+
+.archivo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.btn-pequeno { padding: 8px 12px; font-size: 13px; }
+.info-archivo { font-size: 13px; opacity: .8; }
+.info-archivo.ok { color: #7dffa8; opacity: 1; }
+.info-archivo.error { color: #ff8a80; opacity: 1; }
+
+.historial { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; opacity: .75; }
+.enlace { background: none; border: none; padding: 0; font: inherit; color: var(--cian); text-decoration: underline; cursor: pointer; }
+.aviso { min-height: 22px; margin: 12px 0 0; color: #ff8a80; font-weight: 600; font-size: 14px; }
+.sacudir { animation: sacudir .4s; }
+@keyframes sacudir { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+.reglas { margin-top: 18px; font-size: 13px; opacity: .9; }
+.reglas summary { cursor: pointer; font-weight: 600; color: var(--cian); }
+.reglas ul { padding-left: 18px; line-height: 1.5; }

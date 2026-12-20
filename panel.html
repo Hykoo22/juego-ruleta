@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruleta de la suerte</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style_panel.css">
+</head>
+<body>
+<div class="luces"></div>
+
+<div class="pagina">
+    <!-- Cabecera: panel, categoría y bote -->
+    <header class="cabecera">
+        <div class="chip-panel" id="chipPanel">PANEL 1 / 6</div>
+        <div class="categoria">
+            <span class="categoria-titulo">Categoría</span>
+            <span class="categoria-nombre" id="categoriap"></span>
+        </div>
+        <div class="cabecera-derecha">
+            <div class="bote" id="boteCaja" hidden>
+                <span class="bote-titulo">BOTE</span>
+                <span class="bote-valor" id="boteValor">0</span>
+            </div>
+            <button class="btn-sonido" id="btnPista" title="Pista del presentador (una por panel)">💡</button>
+            <button class="btn-sonido" id="btnSonido" title="Sonido">🔊</button>
+        </div>
+    </header>
+
+    <!-- Marcadores de los jugadores -->
+    <section class="marcadores" id="marcadores"></section>
+
+    <!-- Panel de letras -->
+    <section class="marco-tablero">
+        <div class="tablero" id="tablero"></div>
+    </section>
+
+    <!-- Aviso rápido -->
+    <div class="aviso-rapido" id="avisoRapido"></div>
+
+    <!-- Controles -->
+    <section class="controles">
+        <div class="bloque bloque-girar">
+            <div class="turno-de">Turno de <span id="turnoNombre"></span></div>
+            <button class="btn btn-girar" id="btnGirar">GIRAR RULETA</button>
+            <button class="btn btn-resolver" id="btnResolver">¡RESOLVER!</button>
+            <div class="instruccion" id="instruccion"></div>
+        </div>
+
+        <div class="bloque bloque-letras">
+            <div class="fila-letras">
+                <span class="etiqueta-letras">Consonantes</span>
+                <div class="teclas" id="teclasConsonantes"></div>
+            </div>
+            <div class="fila-letras">
+                <span class="etiqueta-letras">Vocales <small>(50 pts)</small></span>
+                <div class="teclas" id="teclasVocales"></div>
+            </div>
+        </div>
+
+        <div class="bloque bloque-acciones">
+            <div class="mis-gajos">
+                <span class="etiqueta-letras">Gajos de <span id="gajosNombre"></span></span>
+                <div class="lista-gajos" id="listaGajos"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Panel rápido: lo maneja una persona -->
+    <section class="barra-rapido" id="barraRapido" hidden>
+        <div class="br-texto" id="brTexto">Las letras se destapan solas. Cuando alguien lo sepa, pulsa su botón (o la tecla 1, 2 o 3).</div>
+        <div class="br-botones" id="brBotones"></div>
+        <button class="btn btn-cancelar" id="btnRapidoNadie">Nadie lo sabe</button>
+    </section>
+</div>
+
+<!-- Ruleta (capa encima del panel) -->
+<div class="capa-ruleta" id="capaRuleta" hidden>
+    <div class="ruleta-contenedor">
+        <canvas id="ruleta" width="780" height="780"></canvas>
+        <div class="ruleta-pie">
+            <button class="btn btn-girar" id="btnLanzar">¡GIRAR!</button>
+            <div class="resultado" id="resultadoCaja" hidden>
+                <div class="resultado-texto" id="resultado"></div>
+                <button class="btn btn-continuar" id="btnContinuar">Continuar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Entradilla de cada panel -->
+<div class="entradilla" id="entradilla" hidden>
+    <div class="ent-rayos"></div>
+    <div class="ent-contenido">
+        <div class="ent-numero" id="entNumero"></div>
+        <div class="ent-ilustracion" id="entIlustracion"></div>
+        <div class="ent-cat-titulo">Categoría</div>
+        <div class="ent-categoria" id="entCategoria"></div>
+        <div class="ent-extra" id="entExtra"></div>
+        <button class="btn btn-jugar ent-boton" id="btnEntradilla">¡AL PANEL!</button>
+    </div>
+</div>
+
+<!-- Diálogo genérico -->
+<dialog id="dlgMensaje" class="dialogo">
+    <div class="dialogo-icono" id="dlgIcono"></div>
+    <h2 id="dlgTitulo"></h2>
+    <p id="dlgTexto"></p>
+    <div class="dialogo-botones" id="dlgBotones"></div>
+</dialog>
+
+<!-- Diálogo para resolver -->
+<dialog id="dlgResolver" class="dialogo dialogo-resolver">
+    <div class="resolver-cabecera">
+        <h2 id="resolverTitulo">Resuelve el panel</h2>
+        <div class="reloj" id="reloj">30</div>
+    </div>
+    <div class="barra-tiempo"><div id="barraTiempo"></div></div>
+    <p class="resolver-pregunta" id="resolverPregunta" hidden></p>
+    <div class="mini-tablero" id="miniTablero"></div>
+    <textarea id="inputModal" rows="2" placeholder="Escribe la frase completa..."></textarea>
+    <div class="dialogo-botones">
+        <button class="btn btn-ok" id="btnEnviarRespuesta">Comprobar</button>
+        <button class="btn btn-cancelar" id="btnCancelarRespuesta">Cancelar</button>
+    </div>
+</dialog>
+
+<!-- Podio final -->
+<dialog id="podioModal" class="podio-modal">
+    <div class="confetti-container"></div>
+    <div class="podio-header">
+        <div class="trofeo">🏆</div>
+        <h2>¡Clasificación final!</h2>
+    </div>
+    <div class="podio-body">
+        <div class="podio-puesto segundo">
+            <span class="puesto-numero">2º</span>
+            <span class="jugador-nombre" id="segundoLugarNombre"></span>
+            <span class="jugador-puntuacion" id="segundoLugarPuntuacion"></span>
+        </div>
+        <div class="podio-puesto primero">
+            <span class="puesto-numero">1º</span>
+            <span class="jugador-nombre" id="primerLugarNombre"></span>
+            <span class="jugador-puntuacion" id="primerLugarPuntuacion"></span>
+        </div>
+        <div class="podio-puesto tercero" id="puestoTercero">
+            <span class="puesto-numero">3º</span>
+            <span class="jugador-nombre" id="tercerLugarNombre"></span>
+            <span class="jugador-puntuacion" id="tercerLugarPuntuacion"></span>
+        </div>
+    </div>
+    <p class="podio-premio" id="podioPremio"></p>
+    <button class="btn btn-jugar" id="btnVolverJugar">Volver a jugar</button>
+</dialog>
+
+<script>
+/* =====================================================================
+   CONFIGURACIÓN (se puede cambiar a gusto)
+   ===================================================================== */
+const NUM_PANELES   = 6;
+const FILAS         = 6;     // filas del panel
+const COLUMNAS      = 18;    // columnas del panel
+const MAX_LINEA     = 16;    // letras por línea (mismo corte que antes)
+const PRECIO_VOCAL  = 50;
+const BOTE_INICIAL  = 500;   // con lo que arranca el bote en el último panel
+
+const COLORES_JUGADOR = ["#ffd93b", "#3aa0ff", "#ff5a4e"];
+
+// Gajos de la ruleta (mismo reparto que la ruleta original + gajos especiales)
+// tipo: valor | pierde | quiebra | comodin | vocales | quedo | bote
+// Los gajos especiales (comodin, vocales, quedo) desaparecen de la ruleta
+// cuando alguien cae en ellos y se cambian por el premio de REEMPLAZO.
+const GAJOS_BASE = [
+    { texto: "0",            tipo: "valor",   valor: 0,    color: "#7b2ff7" },
+    { texto: "ME LO\nQUEDO",  tipo: "quedo",                color: "#ff2fb4", tinta: "#ffffff" },
+    { texto: "50",           tipo: "valor",   valor: 50,   color: "#16c2c2" },
+    { texto: "75",           tipo: "valor",   valor: 75,   color: "#3d6bff" },
+    { texto: "PIERDE TURNO", tipo: "pierde",               color: "#eceaf5", tinta: "#2b2540" },
+    { texto: "100",          tipo: "valor",   valor: 100,  color: "#21b864" },
+    { texto: "150",          tipo: "valor",   valor: 150,  color: "#ff4f81" },
+    { texto: "★ COMODÍN",    tipo: "comodin",              color: "#00c9a7", tinta: "#ffffff" },
+    { texto: "200",          tipo: "valor",   valor: 200,  color: "#ffd23f", tinta: "#3a2a00" },
+    { texto: "1000",         tipo: "valor",   valor: 1000, color: "#d7141f", tinta: "#ffe27a" },
+    { texto: "25",           tipo: "valor",   valor: 25,   color: "#ff8a3d" },
+    { texto: "PIERDE TURNO", tipo: "pierde",               color: "#eceaf5", tinta: "#2b2540" },
+    { texto: "150",          tipo: "valor",   valor: 150,  color: "#ff4f81" },
+    { texto: "25",           tipo: "valor",   valor: 25,   color: "#ff8a3d" },
+    { texto: "100",          tipo: "valor",   valor: 100,  color: "#21b864" },
+    { texto: "75",           tipo: "valor",   valor: 75,   color: "#3d6bff" },
+    { texto: "25",           tipo: "valor",   valor: 25,   color: "#ff8a3d" },
+    { texto: "PIERDE TURNO", tipo: "pierde",               color: "#eceaf5", tinta: "#2b2540" },
+    { texto: "TODAS LAS\nVOCALES", tipo: "vocales",       color: "#8b5cf6", tinta: "#ffffff" },
+    { texto: "50",           tipo: "valor",   valor: 50,   color: "#16c2c2" },
+    { texto: "200",          tipo: "valor",   valor: 200,  color: "#ffd23f", tinta: "#3a2a00" },
+    { texto: "BANCARROTA",   tipo: "quiebra",              color: "#0a0a0a", tinta: "#ffffff" },
+    { texto: "🎁\nSORPRESA",  tipo: "sorpresa",             color: "#a3e635", tinta: "#1a2e05" }
+];
+// En el último panel este gajo (un "25") se convierte en BOTE
+const POSICION_BOTE = 13;
+const GAJO_BOTE = { texto: "BOTE", tipo: "bote", color: "#ffc93c", tinta: "#3a2a00" };
+
+// Premio que ocupa el sitio de un gajo especial cuando alguien cae en él
+const REEMPLAZO = {
+    comodin: { texto: "150", tipo: "valor", valor: 150, color: "#ff4f81" },
+    vocales: { texto: "100", tipo: "valor", valor: 100, color: "#21b864" },
+    quedo:   { texto: "200", tipo: "valor", valor: 200, color: "#ffd23f", tinta: "#3a2a00" }
+};
+
+// Gajos especiales que los jugadores guardan entre paneles
+const ESPECIALES = {
+    comodin: { nombre: "Comodín",           icono: "★",  color: "#00c9a7" },
+    vocales: { nombre: "Todas las vocales", icono: "🅰", color: "#8b5cf6" },
+    quedo:   { nombre: "Me lo quedo",       icono: "✋", color: "#ff2fb4" }
+};
+const ROBABLES = ["comodin", "vocales"];
+
+// Gajo SORPRESA: lo que puede tocar (peso = probabilidad relativa)
+const SORPRESAS = [
+    { tipo: "x2",      peso: 20, texto: "x2" },
+    { tipo: "puntos",  peso: 35, texto: "PUNTOS" },
+    { tipo: "quiebra", peso: 10, texto: "BANCARROTA" },
+    { tipo: "pierde",  peso: 15, texto: "PIERDE TURNO" },
+    { tipo: "castigo", peso: 20, texto: "CASTIGO" }
+];
+const PUNTOS_SORPRESA = [100, 150, 200, 250, 300, 400, 500, 750, 1000];
+
+// Panel rápido
+const PREMIO_RAPIDO    = 300;    // puntos para quien resuelve el panel rápido
+const RITMO_RAPIDO     = 1400;   // milisegundos entre letra y letra
+const TIEMPO_RAPIDO    = { base: 12, porLetra: 0.25, min: 15, max: 30 };   // segundos para resolver en el panel rápido
+
+// Panel final
+const LETRAS_REGALO = ["R", "F", "T", "L", "O"];
+const TIEMPO_FINAL  = { base: 10, porLetra: 0.3, min: 20, max: 30 };
+
+// Panel pregunta: la frase es "PREGUNTA:¿...?|RESPUESTA" (varias respuestas válidas con "/")
+const PREMIO_RESPUESTA = 200;
+const TIEMPO_RESPUESTA = 25;
+const PREMIOS_FINAL = {
+    grandes: [
+        { icono: "🚗", texto: "Un coche deportivo" },
+        { icono: "🏠", texto: "Una casa en la playa" },
+        { icono: "✈️", texto: "Una vuelta al mundo" },
+        { icono: "🛥️", texto: "Un yate" },
+        { icono: "💰", texto: "10.000 puntos", puntos: 10000 }
+    ],
+    medianos: [
+        { icono: "📺", texto: "Una tele gigante" },
+        { icono: "🎮", texto: "Una videoconsola" },
+        { icono: "🚲", texto: "Una bicicleta eléctrica" },
+        { icono: "💵", texto: "3.000 puntos", puntos: 3000 }
+    ],
+    graciosos: [
+        { icono: "🥖", texto: "Una barra de pan de ayer" },
+        { icono: "🧦", texto: "Un calcetín desparejado" },
+        { icono: "🔑", texto: "Un llavero de la ruleta" },
+        { icono: "🍬", texto: "Un caramelo de menta" },
+        { icono: "🤗", texto: "Un abrazo del presentador" },
+        { icono: "📎", texto: "Una caja de clips" },
+        { icono: "🧻", texto: "Un rollo de papel higiénico" },
+        { icono: "🪀", texto: "Un yoyó sin cuerda" }
+    ]
+};
+
+const CONSONANTES = "BCDFGHJKLMNÑPQRSTVWXYZ".split("");
+const VOCALES     = "AEIOU".split("");
+const SIN_TILDE   = { "Á":"A", "É":"E", "Í":"I", "Ó":"O", "Ú":"U", "Ü":"U" };
+
+/* =====================================================================
+   ESTADO DE LA PARTIDA
+   ===================================================================== */
+const numJugadores = Number(sessionStorage.getItem("num_juga")) || 2;
+const jugadores = [];
+for (let i = 0; i < numJugadores; i++) {
+    jugadores.push({
+        nombre: sessionStorage.getItem("user" + (i + 1)) || ("JUGADOR " + (i + 1)),
+        total: 0,        // puntos acumulados en la partida
+        ronda: 0,        // puntos del panel actual
+        gajos: { comodin: 0, vocales: 0, quedo: 0 },   // gajos especiales en su poder
+        x2: 0,           // próximas consonantes que valen el doble (Sorpresa)
+        castigo: 0,      // turnos que se salta (Sorpresa)
+        color: COLORES_JUGADOR[i]
+    });
+}
+
+let turno        = (Number(sessionStorage.getItem("orden")) || 0) % numJugadores;
+let panelActual  = 0;           // 0..5
+let fase         = "girar";     // girar | consonante | fin
+let valorTirada  = null;        // número o "BOTE"
+let letrasDichas = new Set();
+let celdas       = [];          // celdas del panel con letra
+let fraseActual  = "";
+let bote         = BOTE_INICIAL;
+let gajosPartida = GAJOS_BASE.map(g => ({ ...g }));   // ruleta de toda la partida
+let gajos        = [];                                  // ruleta del panel actual (con bote si toca)
+let indiceResultado = 0;
+let generacion   = 0;   // cambia en cada panel para anular animaciones pendientes
+let sonidoActivo = true;
+let modo         = "normal";   // normal | rapido | final
+let pistaUsada   = false;
+let saltados     = [];          // castigados que se acaban de saltar el turno
+let respuestasPregunta = null;  // respuestas válidas si el panel es una pregunta
+
+const $ = id => document.getElementById(id);
+
+/* =====================================================================
+   UTILIDADES DE LETRAS
+   ===================================================================== */
+function letraBase(ch) { return SIN_TILDE[ch] || ch; }
+function esLetra(ch)   { return /[A-ZÑÇ]/.test(letraBase(ch)); }
+function esVocal(ch)   { return VOCALES.includes(letraBase(ch)); }
+
+function normalizarFrase(texto) {
+    return texto.toUpperCase()
+        .replace(/[ÁÉÍÓÚÜ]/g, l => SIN_TILDE[l])
+        .replace(/[^A-ZÑÇ0-9 ]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function consonantesRestantes() {
+    return celdas.filter(c => !c.revelada && !esVocal(c.letra)).length;
+}
+
+/* =====================================================================
+   PANEL DE LETRAS
+   ===================================================================== */
+function construirTablero() {
+    const t = $("tablero");
+    t.style.gridTemplateColumns = `repeat(${COLUMNAS}, minmax(0, 1fr))`;
+    t.innerHTML = "";
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            const d = document.createElement("div");
+            d.className = "casilla";
+            d.id = `${f + 1}-${c + 1}`;
+            d.innerHTML = "<span></span>";
+            t.appendChild(d);
+        }
+    }
+}
+
+function partirEnLineas(frase) {
+    const palabras = frase.split(" ").filter(p => p.length > 0);
+    const lineas = [];
+    let actual = "";
+    palabras.forEach(p => {
+        if ((actual + p).length <= MAX_LINEA) {
+            actual += (actual === "" ? "" : " ") + p;
+        } else {
+            if (actual !== "") lineas.push(actual);
+            actual = p;
+        }
+    });
+    if (actual !== "") lineas.push(actual);
+    return lineas;
+}
+
+// Pone una frase ("CATEGORIA:FRASE") en el panel. Devuelve la categoría.
+function prepararTablero(texto) {
+    if (!texto) {
+        alert("No hay frases cargadas. Vuelve a la pantalla de inicio.");
+        window.location.href = "index.html";
+        return "";
+    }
+    texto = texto.trim();
+    const categoria = texto.substring(0, texto.indexOf(":")).trim();
+    fraseActual = texto.substring(texto.indexOf(":") + 1).trim().toUpperCase();
+    respuestasPregunta = null;
+    if (fraseActual.indexOf("|") > 0) {
+        respuestasPregunta = fraseActual.substring(fraseActual.indexOf("|") + 1).split("/").map(r => r.trim()).filter(r => r);
+        fraseActual = fraseActual.substring(0, fraseActual.indexOf("|")).trim();
+    }
+    $("categoriap").textContent = categoria;
+
+    // Reiniciar panel
+    generacion++;
+    letrasDichas = new Set();
+    celdas = [];
+    fase = "girar";
+    valorTirada = null;
+    jugadores.forEach(j => j.ronda = 0);
+
+    document.querySelectorAll(".casilla").forEach(d => {
+        d.className = "casilla";
+        d.firstChild.textContent = "";
+    });
+
+    // Colocar la frase centrada
+    const lineas = partirEnLineas(fraseActual);
+    const filaInicio = Math.max(0, Math.floor((FILAS - lineas.length) / 2));
+    let palabra = -1;
+    lineas.forEach((linea, i) => {
+        const fila = filaInicio + i + 1;
+        const colInicio = Math.max(0, Math.floor((COLUMNAS - linea.length) / 2));
+        let nueva = true;
+        [...linea].forEach((ch, k) => {
+            if (ch === " ") { nueva = true; return; }
+            if (nueva) { palabra++; nueva = false; }
+            const d = $(`${fila}-${colInicio + k + 1}`);
+            if (!d) return;
+            d.firstChild.textContent = ch;
+            if (esLetra(ch)) {
+                d.classList.add("con-letra");
+                celdas.push({ el: d, letra: ch, revelada: false, palabra: palabra });
+            } else {
+                // signos de puntuación y números se ven desde el principio
+                d.classList.add("con-letra", "revelada");
+            }
+        });
+    });
+
+    return categoria;
+}
+
+function cargarPanel() {
+    // Si este panel es el del panel rápido de la partida, se juega con pulsadores
+    if (sessionStorage.getItem("especial") === "rapido"
+        && Number(sessionStorage.getItem("panel_especial")) === panelActual + 1) {
+        iniciarRapido("medio", jugadores.map((j, i) => i));
+        return;
+    }
+    modo = "normal";
+    pistaUsada = false;
+    const categoria = prepararTablero(sessionStorage.getItem("panel" + (panelActual + 1)));
+    const esUltimo = panelActual === NUM_PANELES - 1;
+    $("chipPanel").textContent = esUltimo ? "ÚLTIMO PANEL" : `PANEL ${panelActual + 1} / ${NUM_PANELES}` + (respuestasPregunta ? " · ❓" : "");
+    $("chipPanel").classList.toggle("ultimo", esUltimo);
+
+    // Gajos de la ruleta: el bote solo en el último panel
+    gajos = gajosPartida.map(g => ({ ...g }));
+    if (esUltimo) {
+        bote = BOTE_INICIAL;
+        gajos[POSICION_BOTE] = { ...GAJO_BOTE };
+    }
+    $("boteCaja").hidden = !esUltimo;
+    actualizarBote();
+    dibujarRuleta();
+    refrescar();
+
+    mostrarEntradilla(categoria, {
+        titulo: esUltimo ? "ÚLTIMO PANEL" : `PANEL ${panelActual + 1} DE ${NUM_PANELES}`,
+        extra: (esUltimo ? "¡Con BOTE en la ruleta! · " : "")
+            + (respuestasPregunta ? `El panel es una pregunta: quien la resuelva podrá ganar ${PREMIO_RESPUESTA} puntos más si acierta la respuesta · ` : "")
+            + `Empieza ${jugadores[turno].nombre}`,
+        color: jugadores[turno].color
+    });
+}
+
+// Descubre todas las casillas de una letra. Devuelve cuántas había.
+function revelarLetra(letra) {
+    const encontradas = celdas.filter(c => !c.revelada && letraBase(c.letra) === letra);
+    const gen = generacion;
+    encontradas.forEach((c, i) => {
+        c.revelada = true;
+        c.el.classList.add("marcada");
+        setTimeout(() => {
+            if (gen !== generacion) return;
+            c.el.classList.remove("marcada");
+            c.el.classList.add("revelada", "volteo");
+            sonido("letra");
+        }, 450 + i * 380);
+    });
+    return encontradas.length;
+}
+
+function revelarTodo() {
+    celdas.forEach((c, i) => {
+        if (c.revelada) return;
+        c.revelada = true;
+        const gen = generacion;
+        c.el.classList.remove("marcada");
+        setTimeout(() => { if (gen === generacion) c.el.classList.add("revelada", "volteo"); }, i * 40);
+    });
+}
+
+/* =====================================================================
+   MARCADORES, TECLADO Y BOTONES
+   ===================================================================== */
+function pintarMarcadores() {
+    const cont = $("marcadores");
+    cont.innerHTML = "";
+    jugadores.forEach((j, i) => {
+        const tarjeta = document.createElement("div");
+        tarjeta.className = "tarjeta-jugador" + (i === turno ? " activo" : "");
+        tarjeta.style.setProperty("--c", j.color);
+
+        const nombre = document.createElement("div");
+        nombre.className = "tj-nombre";
+        nombre.textContent = j.nombre;
+
+        const cabeza = document.createElement("div");
+        cabeza.className = "tj-cabeza";
+
+        // Dos cifras claras: puntos de este panel y total de la partida
+        const cifras = document.createElement("div");
+        cifras.className = "tj-cifras";
+        [["PANEL", j.ronda, "tj-ronda"], ["TOTAL", j.total, "tj-total"]].forEach(([etq, valor, clase]) => {
+            const caja = document.createElement("div");
+            caja.className = "tj-cifra " + clase;
+            const e = document.createElement("span");
+            e.className = "tj-etiqueta";
+            e.textContent = etq;
+            const v = document.createElement("span");
+            v.className = "tj-valor";
+            v.textContent = valor;
+            caja.append(e, v);
+            cifras.appendChild(caja);
+        });
+
+        const chips = document.createElement("span");
+        chips.className = "tj-gajos";
+        Object.keys(ESPECIALES).forEach(tipo => {
+            const n = j.gajos[tipo];
+            if (n <= 0) return;
+            const chip = document.createElement("span");
+            chip.className = "chip-gajo";
+            chip.style.setProperty("--g", ESPECIALES[tipo].color);
+            chip.title = ESPECIALES[tipo].nombre;
+            chip.textContent = ESPECIALES[tipo].icono + (n > 1 ? "×" + n : "");
+            chips.appendChild(chip);
+        });
+        if (j.x2 > 0) {
+            const c = document.createElement("span");
+            c.className = "chip-gajo";
+            c.style.setProperty("--g", "#a3e635");
+            c.title = "Próxima consonante vale el doble";
+            c.textContent = "x2" + (j.x2 > 1 ? "×" + j.x2 : "");
+            chips.appendChild(c);
+        }
+        if (j.castigo > 0) {
+            const c = document.createElement("span");
+            c.className = "chip-gajo";
+            c.style.setProperty("--g", "#ff3b30");
+            c.title = `Castigado: se salta ${j.castigo} turno(s)`;
+            c.textContent = "⛔" + j.castigo;
+            chips.appendChild(c);
+        }
+        cabeza.append(nombre, chips);
+
+        tarjeta.append(cabeza, cifras);
+        cont.appendChild(tarjeta);
+    });
+}
+
+function construirTeclado() {
+    const crear = (letra, contenedor, accion) => {
+        const b = document.createElement("button");
+        b.className = "tecla";
+        b.textContent = letra;
+        b.dataset.letra = letra;
+        b.addEventListener("click", () => accion(letra));
+        contenedor.appendChild(b);
+    };
+    CONSONANTES.forEach(l => crear(l, $("teclasConsonantes"), pulsarTecla));
+    VOCALES.forEach(l => crear(l, $("teclasVocales"), pulsarTecla));
+}
+
+function pulsarTecla(letra) {
+    if (modo === "final") { elegirLetraFinal(letra); return; }
+    if (modo !== "normal") return;
+    if (VOCALES.includes(letra)) comprarVocal(letra);
+    else probarConsonante(letra);
+}
+
+function refrescar() {
+    const j = jugadores[turno];
+    const quedanConsonantes = consonantesRestantes() > 0;
+
+    document.body.classList.toggle("modo-rapido", modo === "rapido");
+    document.body.classList.toggle("modo-final", modo === "final");
+    $("barraRapido").hidden = modo !== "rapido";
+    $("btnPista").disabled = !(modo === "normal" && fase === "girar" && !pistaUsada);
+
+    $("turnoNombre").textContent = j.nombre;
+    $("turnoNombre").style.color = j.color;
+    document.documentElement.style.setProperty("--turno", modo === "rapido" ? "#34e0ff" : j.color);
+
+    if (modo === "rapido") { pintarMarcadores(); return; }
+    if (modo === "final")  { refrescarFinal(); return; }
+    $("btnGirar").textContent = "GIRAR RULETA";
+
+    $("btnGirar").disabled    = !(fase === "girar" && quedanConsonantes);
+    $("btnResolver").disabled = fase !== "girar";
+
+    document.querySelectorAll("#teclasConsonantes .tecla").forEach(b => {
+        const usada = letrasDichas.has(b.dataset.letra);
+        b.classList.toggle("usada", usada);
+        b.disabled = usada || fase !== "consonante";
+    });
+    document.querySelectorAll("#teclasVocales .tecla").forEach(b => {
+        const usada = letrasDichas.has(b.dataset.letra);
+        b.classList.toggle("usada", usada);
+        b.disabled = usada || fase !== "girar" || j.ronda < PRECIO_VOCAL;
+    });
+
+    let txt = "";
+    if (fase === "consonante") {
+        txt = valorTirada === "BOTE"
+            ? `¡BOTE! Acierta una consonante y te llevas ${bote} puntos`
+            : `Elige consonante · ${valorTirada} pts por letra${j.x2 > 0 ? " (x2)" : ""}`;
+    } else if (fase === "girar") {
+        if (!quedanConsonantes) txt = "No quedan consonantes: compra una vocal o resuelve";
+        else if (j.ronda >= PRECIO_VOCAL) txt = "Gira, compra una vocal o resuelve";
+        else txt = "Gira la ruleta o resuelve";
+    }
+    $("instruccion").textContent = txt;
+    pintarMisGajos();
+    document.querySelector(".bloque-letras").classList.toggle("resaltado", fase === "consonante");
+
+    pintarMarcadores();
+}
+
+function actualizarBote() {
+    $("boteValor").textContent = bote;
+}
+
+let temporizadorAviso = null;
+function avisoRapido(texto, tipo, duracion = 2600) {
+    const a = $("avisoRapido");
+    a.textContent = texto;
+    a.className = "aviso-rapido visible " + (tipo || "");
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(() => a.classList.remove("visible"), duracion);
+}
+
+/* =====================================================================
+   DIÁLOGOS
+   ===================================================================== */
+function mostrarDialogo({ icono = "", titulo = "", texto = "", tipo = "info", botones = [] }) {
+    const dlg = $("dlgMensaje");
+    dlg.className = "dialogo " + tipo;
+    $("dlgIcono").textContent = icono;
+    $("dlgTitulo").textContent = titulo;
+    $("dlgTexto").textContent = texto;
+    const cont = $("dlgBotones");
+    cont.innerHTML = "";
+    cont.style.visibility = "visible";
+    if (botones.length === 0) botones = [{ texto: "Continuar", clase: "btn-ok" }];
+    botones.forEach(b => {
+        const btn = document.createElement("button");
+        btn.className = "btn " + (b.clase || "btn-ok");
+        btn.textContent = b.texto;
+        btn.addEventListener("click", () => {
+            dlg.close();
+            if (b.accion) b.accion();
+        });
+        cont.appendChild(btn);
+    });
+    dlg.showModal();
+}
+// Que Escape no cierre los diálogos sin decidir
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("cancel", e => e.preventDefault()));
+
+/* =====================================================================
+   TURNOS Y COMODÍN
+   ===================================================================== */
+// Siguiente jugador saltándose a los castigados (cada salto descuenta un turno de castigo)
+function siguienteJugador(desde) {
+    saltados = [];
+    let t = desde;
+    for (let k = 0; k < numJugadores; k++) {
+        t = (t + 1) % numJugadores;
+        if (t !== desde && jugadores[t].castigo > 0) {
+            jugadores[t].castigo--;
+            saltados.push(jugadores[t].nombre);
+            continue;
+        }
+        return t;
+    }
+    return desde;
+}
+
+function pasarTurno() {
+    turno = siguienteJugador(turno);
+    fase = "girar";
+    valorTirada = null;
+    refrescar();
+    anunciarTurno();
+}
+
+// Al cambiar de jugador se enseña qué gajos tiene en su poder
+function anunciarTurno() {
+    const j = jugadores[turno];
+    const lista = Object.keys(ESPECIALES)
+        .filter(t => j.gajos[t] > 0)
+        .map(t => `${ESPECIALES[t].icono} ${ESPECIALES[t].nombre}${j.gajos[t] > 1 ? " ×" + j.gajos[t] : ""}`);
+    const castigo = saltados.length ? `⛔ ${saltados.join(" y ")} castigado, se salta el turno · ` : "";
+    saltados = [];
+    avisoRapido(castigo + (lista.length
+        ? `Turno de ${j.nombre} · tiene: ${lista.join(" · ")}`
+        : `Turno de ${j.nombre}`), lista.length ? "comodin" : "info", (lista.length || castigo) ? 4500 : 2600);
+    const bloque = document.querySelector(".bloque-acciones");
+    bloque.classList.remove("destello");
+    void bloque.offsetWidth;
+    if (lista.length) bloque.classList.add("destello");
+}
+
+/* =====================================================================
+   GAJOS ESPECIALES EN PODER DEL JUGADOR
+   ===================================================================== */
+function vocalesOcultas() {
+    return celdas.filter(c => !c.revelada && esVocal(c.letra)).length;
+}
+
+function gajosRobables() {
+    const opciones = [];
+    jugadores.forEach((otro, i) => {
+        if (i === turno) return;
+        ROBABLES.forEach(t => { if (otro.gajos[t] > 0) opciones.push({ jugador: i, tipo: t }); });
+    });
+    return opciones;
+}
+
+function pintarMisGajos() {
+    // Siempre se pintan los 3 huecos (con o sin gajo) para que la altura no cambie
+    const j = jugadores[turno];
+    $("gajosNombre").textContent = j.nombre;
+    const cont = $("listaGajos");
+    cont.innerHTML = "";
+    Object.keys(ESPECIALES).forEach(tipo => {
+        const n = j.gajos[tipo];
+        const b = document.createElement("button");
+        b.className = "gajo-poder" + (n <= 0 ? " vacio" : "");
+        b.style.setProperty("--g", ESPECIALES[tipo].color);
+        b.innerHTML = "<span class='gp-icono'></span><span class='gp-nombre'></span><span class='gp-cantidad'></span>";
+        b.querySelector(".gp-icono").textContent = ESPECIALES[tipo].icono;
+        b.querySelector(".gp-nombre").textContent = ESPECIALES[tipo].nombre;
+        b.querySelector(".gp-cantidad").textContent = n > 0 ? "×" + n : "";
+        if (n <= 0) {
+            b.disabled = true;
+            b.title = "No lo tienes";
+        } else if (tipo === "comodin") {
+            b.disabled = true;
+            b.title = "Se usa solo cuando fallas: el juego te lo ofrecerá";
+            b.classList.add("pasivo");
+        } else if (tipo === "vocales") {
+            b.disabled = !puedeUsarVocales();
+            b.title = "Descubre todas las vocales que quedan en el panel";
+            b.addEventListener("click", usarTodasVocales);
+        } else if (tipo === "quedo") {
+            b.disabled = fase !== "girar" || gajosRobables().length === 0;
+            b.title = gajosRobables().length ? "Roba un gajo a otro jugador" : "Ningún rival tiene gajos que robar";
+            b.addEventListener("click", usarMeLoQuedo);
+        }
+        cont.appendChild(b);
+    });
+}
+
+// Todas las vocales: en cualquier momento del turno (antes o después de girar) si quedan vocales
+function puedeUsarVocales() {
+    return (fase === "girar" || fase === "consonante")
+        && jugadores[turno].gajos.vocales > 0
+        && vocalesOcultas() > 0;
+}
+
+function usarTodasVocales() {
+    const j = jugadores[turno];
+    if (!puedeUsarVocales()) return;
+    j.gajos.vocales--;
+    let total = 0;
+    VOCALES.forEach(v => { letrasDichas.add(v); total += revelarLetra(v); });
+    sonido("comodin");
+    avisoRapido(`${j.nombre} usa Todas las vocales · se descubren ${total}`, "comodin");
+    refrescar();
+}
+
+function usarMeLoQuedo() {
+    const j = jugadores[turno];
+    if (fase !== "girar" || j.gajos.quedo <= 0 || gajosRobables().length === 0) return;
+    // Un botón por cada rival que tenga gajos: se le roban TODOS
+    const rivales = [...new Set(gajosRobables().map(o => o.jugador))];
+    const describir = r => ROBABLES
+        .filter(t => jugadores[r].gajos[t] > 0)
+        .map(t => `${ESPECIALES[t].icono} ${ESPECIALES[t].nombre} ×${jugadores[r].gajos[t]}`)
+        .join(" · ");
+    const botones = rivales.map(r => ({
+        texto: `${jugadores[r].nombre}: ${describir(r)}`,
+        clase: "btn-robar",
+        accion: () => {
+            const victima = jugadores[r];
+            const robado = describir(r);
+            ROBABLES.forEach(t => {
+                j.gajos[t] += victima.gajos[t];
+                victima.gajos[t] = 0;
+            });
+            j.gajos.quedo--;
+            sonido("comodin");
+            mostrarDialogo({
+                icono: "✋",
+                titulo: "¡ME LO QUEDO!",
+                texto: `${j.nombre} le quita todos sus gajos a ${victima.nombre}: ${robado}.`,
+                tipo: "robo"
+            });
+            refrescar();
+        }
+    }));
+    botones.push({ texto: "Cancelar", clase: "btn-cancelar" });
+    mostrarDialogo({
+        icono: "✋",
+        titulo: "Me lo quedo",
+        texto: "Elige a qué jugador quieres quitarle todos sus gajos:",
+        tipo: "robo",
+        botones: botones
+    });
+}
+
+// El jugador pierde el turno salvo que use un comodín
+function perderTurno(titulo, motivo) {
+    const j = jugadores[turno];
+    sonido("mal");
+    if (j.gajos.comodin > 0) {
+        mostrarDialogo({
+            icono: "★",
+            titulo: titulo,
+            texto: `${motivo} ${j.nombre}, tienes ${j.gajos.comodin} comodín${j.gajos.comodin > 1 ? "es" : ""}. ¿Lo usas para conservar el turno?`,
+            tipo: "comodin",
+            botones: [
+                { texto: "★ Usar comodín", clase: "btn-comodin", accion: () => {
+                    j.gajos.comodin--;
+                    fase = "girar";
+                    valorTirada = null;
+                    sonido("comodin");
+                    avisoRapido(`${j.nombre} usa un comodín y sigue jugando`, "comodin");
+                    refrescar();
+                } },
+                { texto: "Pasar turno", clase: "btn-cancelar", accion: pasarTurno }
+            ]
+        });
+    } else {
+        mostrarDialogo({
+            icono: "✖",
+            titulo: titulo,
+            texto: `${motivo} Pasa el turno.`,
+            tipo: "mal",
+            botones: [{ texto: "Continuar", clase: "btn-ok", accion: pasarTurno }]
+        });
+    }
+    fase = "espera";
+    refrescar();
+}
+
+/* =====================================================================
+   JUGADAS
+   ===================================================================== */
+function probarConsonante(letra) {
+    if (fase !== "consonante" || letrasDichas.has(letra) || esVocal(letra)) return;
+    const j = jugadores[turno];
+    letrasDichas.add(letra);
+    const cantidad = revelarLetra(letra);
+
+    if (cantidad === 0) {
+        perderTurno("¡Mala suerte!", `La ${letra} no está en el panel.`);
+        return;
+    }
+
+    let ganado;
+    const doble = j.x2 > 0;
+    if (doble) j.x2--;
+    if (valorTirada === "BOTE") {
+        ganado = bote * (doble ? 2 : 1);
+        j.ronda += ganado;
+        sonido("bote");
+        mostrarDialogo({
+            icono: "💰",
+            titulo: "¡TE LLEVAS EL BOTE!",
+            texto: `Hay ${cantidad} ${letra}. ${j.nombre} gana ${ganado} puntos del bote${doble ? " (¡x2!)" : ""}.`,
+            tipo: "bote"
+        });
+        bote = BOTE_INICIAL;
+    } else {
+        ganado = cantidad * valorTirada * (doble ? 2 : 1);
+        j.ronda += ganado;
+        if (panelActual === NUM_PANELES - 1) bote += ganado;   // el bote acumula lo que se gana en el último panel
+        sonido("bien");
+        avisoRapido(`Hay ${cantidad} ${letra} · +${ganado} puntos${doble ? " (¡x2!)" : ""}`, "bien");
+    }
+    actualizarBote();
+    fase = "girar";
+    valorTirada = null;
+    refrescar();
+
+    if (consonantesRestantes() === 0) {
+        setTimeout(() => avisoRapido("No quedan consonantes: compra una vocal o resuelve", "info"), 1500);
+    }
+}
+
+function comprarVocal(letra) {
+    const j = jugadores[turno];
+    if (fase !== "girar" || letrasDichas.has(letra) || j.ronda < PRECIO_VOCAL) return;
+    letrasDichas.add(letra);
+    j.ronda -= PRECIO_VOCAL;
+    const cantidad = revelarLetra(letra);
+    refrescar();
+    if (cantidad === 0) {
+        perderTurno("¡Mala suerte!", `No hay ninguna ${letra} en el panel.`);
+    } else {
+        sonido("bien");
+        avisoRapido(`Hay ${cantidad} ${letra} · −${PRECIO_VOCAL} puntos`, "bien");
+    }
+}
+
+/* ---------- Resolver ---------- */
+// Segundos para resolver según lo larga que sea la frase: base + porLetra × letras, entre min y max.
+// Panel normal: 20 letras → 45 s, 50 letras → 55 s, 80 letras → 70 s.
+const TIEMPO_RESOLVER = { base: 30, porLetra: 0.5, min: 45, max: 90 };
+function segundosPara(t) {
+    const letras = celdas.length;
+    return Math.round(Math.min(t.max, Math.max(t.min, t.base + t.porLetra * letras)));
+}
+let temporizadorResolver = null;
+let cfgResolver = null;       // qué pasa al acertar / fallar / cancelar
+
+// Resolver en un panel normal
+function resolverNormal() {
+    if (modo !== "normal" || fase !== "girar") return;
+    abrirResolver({
+        segundos: segundosPara(TIEMPO_RESOLVER),
+        titulo: "Resuelve el panel",
+        alAcertar: aciertoNormal,
+        alFallar: motivo => motivo === "tiempo"
+            ? perderTurno("¡Se acabó el tiempo!", "No has resuelto a tiempo.")
+            : perderTurno("Respuesta incorrecta", "La frase no es correcta.")
+    });
+}
+
+function abrirResolver(cfg) {
+    cfgResolver = cfg;
+    $("inputModal").value = "";
+    $("resolverTitulo").textContent = cfg.titulo;
+    $("btnCancelarRespuesta").hidden = cfg.cancelable === false;
+    $("resolverPregunta").textContent = cfg.pregunta || "";
+    $("resolverPregunta").hidden = !cfg.pregunta;
+    $("inputModal").placeholder = cfg.pregunta ? "Escribe la respuesta..." : "Escribe la frase completa...";
+
+    // Copia del panel tal y como está ahora, para resolver mirándolo (o el minipanel de la respuesta)
+    const copia = cfg.miniTablero || $("tablero").cloneNode(true);
+    copia.removeAttribute("id");
+    copia.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    copia.querySelectorAll(".marcada").forEach(e => e.classList.remove("marcada"));
+    copia.querySelectorAll(".volteo").forEach(e => e.classList.remove("volteo"));
+    $("miniTablero").innerHTML = "";
+    $("miniTablero").appendChild(copia);
+
+    $("dlgResolver").showModal();
+    $("inputModal").focus();
+    iniciarReloj(cfg.segundos);
+}
+
+function iniciarReloj(segundos) {
+    pararReloj();
+    const fin = Date.now() + segundos * 1000;
+    const pintar = () => {
+        const quedan = Math.max(0, (fin - Date.now()) / 1000);
+        $("reloj").textContent = Math.ceil(quedan);
+        $("reloj").classList.toggle("urgente", quedan <= Math.min(10, segundos / 2));
+        $("barraTiempo").style.width = (quedan / segundos * 100) + "%";
+        if (quedan <= 10 && Math.ceil(quedan) !== pintar.ultimo) { pintar.ultimo = Math.ceil(quedan); sonido("tic"); }
+        if (quedan <= 0) {
+            pararReloj();
+            $("dlgResolver").close();
+            cfgResolver.alFallar("tiempo");
+        }
+    };
+    pintar();
+    temporizadorResolver = setInterval(pintar, 200);
+}
+
+function pararReloj() {
+    clearInterval(temporizadorResolver);
+    temporizadorResolver = null;
+}
+
+function cancelarResolver() {
+    pararReloj();
+    $("dlgResolver").close();
+    if (cfgResolver && cfgResolver.alCancelar) cfgResolver.alCancelar();
+}
+
+function comprobarRespuesta() {
+    const respuesta = normalizarFrase($("inputModal").value);
+    if (respuesta.length === 0) {
+        if (cfgResolver.cancelable !== false) cancelarResolver();
+        return;
+    }
+    pararReloj();
+    $("dlgResolver").close();
+    const bien = cfgResolver.comprobar
+        ? cfgResolver.comprobar($("inputModal").value)
+        : respuesta === normalizarFrase(fraseActual);
+    if (bien) cfgResolver.alAcertar();
+    else cfgResolver.alFallar("mal");
+}
+
+function aciertoNormal() {
+    const j = jugadores[turno];
+    j.total += j.ronda;
+    revelarTodo();
+    sonido("bote");
+    fase = "fin";
+    refrescar();
+    const esUltimo = panelActual === NUM_PANELES - 1;
+    setTimeout(() => mostrarDialogo({
+        icono: "🎉",
+        titulo: "¡Enhorabuena! ¡Es correcto!",
+        texto: `${j.nombre} suma ${j.ronda} puntos a su marcador.`,
+        tipo: "bien",
+        botones: [respuestasPregunta
+            ? { texto: "¡A por la respuesta!", clase: "btn-ok", accion: () => jugarRespuesta(j) }
+            : { texto: esUltimo ? "Continuar" : "Siguiente panel", clase: "btn-ok", accion: siguientePanel }]
+    }), 900);
+}
+
+// Panel pregunta: tras resolverla, minipanel con la respuesta (+200 si acierta)
+function sinArticulo(t) { return normalizarFrase(t).replace(/^(EL|LA|LOS|LAS) /, ""); }
+
+function crearMiniPanel(texto) {
+    const cont = document.createElement("div");
+    cont.className = "mini-respuesta";
+    partirEnLineas(texto).forEach(linea => {
+        const fila = document.createElement("div");
+        fila.className = "mini-fila";
+        [...linea].forEach(ch => {
+            const d = document.createElement("div");
+            d.className = "casilla" + (ch === " " ? "" : " con-letra") + (ch !== " " && !esLetra(ch) ? " revelada" : "");
+            d.innerHTML = "<span></span>";
+            d.firstChild.textContent = ch;
+            d.dataset.letra = ch;
+            fila.appendChild(d);
+        });
+        cont.appendChild(fila);
+    });
+    return cont;
+}
+
+function jugarRespuesta(j) {
+    const respuestas = respuestasPregunta;
+    abrirResolver({
+        segundos: TIEMPO_RESPUESTA,
+        titulo: `${j.nombre}, ¿cuál es la respuesta? (+${PREMIO_RESPUESTA})`,
+        pregunta: fraseActual,
+        miniTablero: crearMiniPanel(respuestas[0]),
+        cancelable: false,
+        comprobar: texto => respuestas.some(r => sinArticulo(r) === sinArticulo(texto)),
+        alAcertar: () => {
+            j.total += PREMIO_RESPUESTA;
+            refrescar();
+            sonido("bote");
+            mostrarDialogo({
+                icono: "✅",
+                titulo: "¡Respuesta correcta!",
+                texto: `${respuestas[0]}. ${j.nombre} gana ${PREMIO_RESPUESTA} puntos más.`,
+                tipo: "bien",
+                botones: [{ texto: "Siguiente panel", clase: "btn-ok", accion: siguientePanel }]
+            });
+        },
+        alFallar: motivo => {
+            sonido("mal");
+            mostrarDialogo({
+                icono: "❌",
+                titulo: motivo === "tiempo" ? "¡Se acabó el tiempo!" : "¡No es correcto!",
+                texto: `La respuesta era: ${respuestas[0]}. No pasa nada, seguimos.`,
+                tipo: "mal",
+                botones: [{ texto: "Siguiente panel", clase: "btn-ok", accion: siguientePanel }]
+            });
+        }
+    });
+}
+
+function siguientePanel() {
+    if (panelActual >= NUM_PANELES - 1) {
+        finPartida();
+        return;
+    }
+    panelActual++;
+    turno = siguienteJugador(turno);   // empieza el siguiente jugador (si no está castigado)
+    cargarPanel();
+}
+
+// Tras el último panel: si hay empate arriba, panel rápido de desempate; si no, panel final
+function finPartida() {
+    const max = Math.max(...jugadores.map(j => j.total));
+    const empatados = jugadores.map((j, i) => i).filter(i => jugadores[i].total === max);
+    if (empatados.length > 1) {
+        mostrarDialogo({
+            icono: "⚖️",
+            titulo: "¡EMPATE!",
+            texto: `${empatados.map(i => jugadores[i].nombre).join(" y ")} empatan con ${max} puntos. Un panel rápido decide quién juega el panel final.`,
+            tipo: "info",
+            botones: [{ texto: "¡Al desempate!", clase: "btn-ok", accion: () => iniciarRapido("desempate", empatados) }]
+        });
+    } else {
+        mostrarDialogo({
+            icono: "🏆",
+            titulo: `¡${jugadores[empatados[0]].nombre} gana la partida!`,
+            texto: "Ahora juega solo el PANEL FINAL por un premio... que puede ser enorme o ridículo.",
+            tipo: "bote",
+            botones: [{ texto: "Al panel final", clase: "btn-ok", accion: () => iniciarFinal(empatados[0]) }]
+        });
+    }
+}
+
+/* =====================================================================
+   PISTA DEL PRESENTADOR (una por panel)
+   ===================================================================== */
+function darPista() {
+    if (modo !== "normal" || fase !== "girar" || pistaUsada) return;
+    // La palabra con más letras por descubrir
+    const porPalabra = {};
+    celdas.forEach(c => { if (!c.revelada) (porPalabra[c.palabra] = porPalabra[c.palabra] || []).push(c); });
+    const claves = Object.keys(porPalabra);
+    if (claves.length === 0) return;
+    claves.sort((a, b) => porPalabra[b].length - porPalabra[a].length);
+    const ocultas = porPalabra[claves[0]];
+    const todas = celdas.filter(c => c.palabra === Number(claves[0]));
+    const objetivo = ocultas[0];
+    const posicion = todas.indexOf(objetivo) + 1;
+    pistaUsada = true;
+    objetivo.revelada = true;
+    objetivo.el.classList.add("revelada", "volteo", "pista");
+    sonido("comodin");
+    mostrarDialogo({
+        icono: "💡",
+        titulo: "Pista del presentador",
+        texto: posicion === 1
+            ? `«Os echo una mano: la palabra de ${todas.length} letras empieza por ${objetivo.letra}».`
+            : `«Os echo una mano: en la palabra de ${todas.length} letras, la letra ${posicion} es una ${objetivo.letra}».`,
+        tipo: "info"
+    });
+    refrescar();
+}
+
+/* =====================================================================
+   GAJO SORPRESA
+   ===================================================================== */
+function jugarSorpresa() {
+    const j = jugadores[turno];
+    fase = "espera";
+    refrescar();
+    // Sorteo según el peso de cada sorpresa
+    let r = Math.random() * SORPRESAS.reduce((a, x) => a + x.peso, 0);
+    const sorpresa = SORPRESAS.find(x => (r -= x.peso) < 0) || SORPRESAS[0];
+    const puntos = PUNTOS_SORPRESA[Math.floor(Math.random() * PUNTOS_SORPRESA.length)];
+    const rondas = 1 + Math.floor(Math.random() * 2);
+
+    mostrarDialogo({ icono: "🎁", titulo: "SORPRESA", texto: "¿Qué habrá dentro?", tipo: "sorpresa" });
+    $("dlgBotones").style.visibility = "hidden";
+    let vueltas = 0;
+    const barajar = setInterval(() => {
+        const x = SORPRESAS[vueltas % SORPRESAS.length];
+        $("dlgTitulo").textContent = x.tipo === "puntos" ? `${PUNTOS_SORPRESA[vueltas % PUNTOS_SORPRESA.length]} PUNTOS` : x.texto;
+        sonido("tic");
+        if (++vueltas > 18) {
+            clearInterval(barajar);
+            revelarSorpresa(j, sorpresa, puntos, rondas);
+        }
+    }, 90);
+}
+
+function revelarSorpresa(j, sorpresa, puntos, rondas) {
+    const botones = $("dlgBotones");
+    botones.innerHTML = "";
+    botones.style.visibility = "visible";
+    const boton = (texto, accion) => {
+        const b = document.createElement("button");
+        b.className = "btn btn-ok";
+        b.textContent = texto;
+        b.addEventListener("click", () => { $("dlgMensaje").close(); accion(); });
+        botones.appendChild(b);
+        b.focus();
+    };
+    switch (sorpresa.tipo) {
+        case "x2":
+            sonido("bote");
+            $("dlgTitulo").textContent = "¡x2!";
+            $("dlgTexto").textContent = `${j.nombre}, tu próxima consonante acertada valdrá el doble. Vuelve a girar.`;
+            boton("¡Vamos!", () => { j.x2++; fase = "girar"; refrescar(); });
+            break;
+        case "puntos":
+            sonido("bien");
+            $("dlgTitulo").textContent = `¡${puntos} PUNTOS!`;
+            $("dlgTexto").textContent = `Esta tirada vale ${puntos} puntos por letra. Elige una consonante.`;
+            boton("Elegir consonante", () => { valorTirada = puntos; fase = "consonante"; refrescar(); });
+            break;
+        case "quiebra":
+            $("dlgTitulo").textContent = "¡BANCARROTA!";
+            $("dlgTexto").textContent = "La sorpresa no era buena...";
+            boton("Continuar", () => aplicarTirada({ tipo: "quiebra" }));
+            break;
+        case "pierde":
+            $("dlgTitulo").textContent = "¡PIERDE TURNO!";
+            $("dlgTexto").textContent = "La sorpresa no era buena...";
+            boton("Continuar", () => aplicarTirada({ tipo: "pierde" }));
+            break;
+        case "castigo":
+            sonido("mal");
+            $("dlgTitulo").textContent = "¡CASTIGO!";
+            $("dlgTexto").textContent = `${j.nombre} pierde el turno y además se saltará ${rondas > 1 ? "sus próximos 2 turnos" : "su próximo turno"}.`;
+            boton("Continuar", () => { j.castigo += rondas; pasarTurno(); });
+            break;
+    }
+}
+
+/* =====================================================================
+   PANEL RÁPIDO (inicio y desempate). Lo maneja una persona:
+   las letras se destapan solas y se pulsa el botón de quien quiera resolver.
+   ===================================================================== */
+let tipoRapido = "medio";      // medio (uno de los paneles 2 a 5) | desempate
+let turnoAntesRapido = 0;
+let participantesRapido = [];
+let eliminadosRapido = new Set();
+let temporizadorRapido = null;
+
+function iniciarRapido(tipo, participantes) {
+    modo = "rapido";
+    tipoRapido = tipo;
+    participantesRapido = participantes;
+    eliminadosRapido = new Set();
+    pararRapido();
+    turnoAntesRapido = turno;
+    const categoria = prepararTablero(sessionStorage.getItem(tipo === "medio" ? "panel" + (panelActual + 1) : "panel_desempate")
+        || sessionStorage.getItem("panel1"));
+    fase = "rapido";
+    jugadores.forEach(j => j.ronda = 0);
+    $("chipPanel").textContent = tipo === "medio" ? `PANEL ${panelActual + 1} / ${NUM_PANELES} · ⚡` : "DESEMPATE";
+    $("chipPanel").classList.remove("ultimo");
+    $("boteCaja").hidden = true;
+    $("brTexto").textContent = "Las letras se destapan solas. Cuando alguien lo sepa, pulsa su botón (o la tecla 1, 2 o 3).";
+    pintarBotonesRapido();
+    refrescar();
+    mostrarEntradilla(categoria, {
+        titulo: tipo === "medio" ? `PANEL ${panelActual + 1} DE ${NUM_PANELES} · PANEL RÁPIDO` : "PANEL DE DESEMPATE",
+        extra: tipo === "medio"
+            ? `Las letras salen solas · quien lo resuelva gana ${PREMIO_RAPIDO} puntos y empieza el siguiente panel`
+            : `${participantes.map(i => jugadores[i].nombre).join(" contra ")}: quien lo resuelva juega el panel final`,
+        color: "#ffffff",
+        alCerrar: reanudarRapido
+    });
+}
+
+function pintarBotonesRapido() {
+    const cont = $("brBotones");
+    cont.innerHTML = "";
+    participantesRapido.forEach(i => {
+        const b = document.createElement("button");
+        b.className = "btn btn-pulsador";
+        b.style.setProperty("--c", jugadores[i].color);
+        b.disabled = eliminadosRapido.has(i);
+        b.innerHTML = "<span class='pul-tecla'></span><span class='pul-nombre'></span>";
+        b.querySelector(".pul-tecla").textContent = i + 1;
+        b.querySelector(".pul-nombre").textContent = jugadores[i].nombre;
+        b.addEventListener("click", () => pulsarRapido(i));
+        cont.appendChild(b);
+    });
+}
+
+function reanudarRapido() {
+    if (modo !== "rapido") return;
+    pararRapido();
+    temporizadorRapido = setInterval(destaparUna, RITMO_RAPIDO);
+}
+
+function pararRapido() {
+    clearInterval(temporizadorRapido);
+    temporizadorRapido = null;
+}
+
+function destaparUna() {
+    const ocultas = celdas.filter(c => !c.revelada);
+    if (ocultas.length === 0) {
+        pararRapido();
+        $("brTexto").textContent = "¡Ya están todas las letras! ¿Alguien lo sabe?";
+        return;
+    }
+    const c = ocultas[Math.floor(Math.random() * ocultas.length)];
+    c.revelada = true;
+    c.el.classList.add("revelada", "volteo");
+    sonido("letra");
+}
+
+function pulsarRapido(i) {
+    if (modo !== "rapido" || !participantesRapido.includes(i) || eliminadosRapido.has(i)) return;
+    if (document.querySelector("dialog[open]") || !$("entradilla").hidden) return;
+    pararRapido();
+    turno = i;
+    refrescar();
+    sonido("comodin");
+    abrirResolver({
+        segundos: segundosPara(TIEMPO_RAPIDO),
+        titulo: `${jugadores[i].nombre} resuelve`,
+        alAcertar: () => ganaRapido(i),
+        alCancelar: reanudarRapido,
+        alFallar: motivo => {
+            eliminadosRapido.add(i);
+            pintarBotonesRapido();
+            sonido("mal");
+            const quedan = participantesRapido.filter(p => !eliminadosRapido.has(p));
+            mostrarDialogo({
+                icono: "✖",
+                titulo: motivo === "tiempo" ? "¡Se acabó el tiempo!" : "¡No es correcto!",
+                texto: quedan.length
+                    ? `${jugadores[i].nombre} ya no puede responder en este panel. Seguimos destapando letras.`
+                    : "Nadie más puede responder.",
+                tipo: "mal",
+                botones: [{ texto: "Continuar", clase: "btn-ok", accion: () => quedan.length ? reanudarRapido() : terminarRapidoSinGanador() }]
+            });
+        }
+    });
+}
+
+function ganaRapido(i) {
+    pararRapido();
+    revelarTodo();
+    sonido("bote");
+    const j = jugadores[i];
+    if (tipoRapido === "medio") {
+        j.total += PREMIO_RAPIDO;
+        refrescar();
+        setTimeout(() => mostrarDialogo({
+            icono: "⚡",
+            titulo: "¡Correcto!",
+            texto: `${j.nombre} gana ${PREMIO_RAPIDO} puntos y empieza el siguiente panel.`,
+            tipo: "bien",
+            botones: [{ texto: "Siguiente panel", clase: "btn-ok", accion: () => { turno = i; panelActual++; cargarPanel(); } }]
+        }), 800);
+    } else {
+        setTimeout(() => mostrarDialogo({
+            icono: "⚡",
+            titulo: "¡Correcto!",
+            texto: `${j.nombre} gana el desempate y juega el panel final.`,
+            tipo: "bien",
+            botones: [{ texto: "Al panel final", clase: "btn-ok", accion: () => iniciarFinal(i) }]
+        }), 800);
+    }
+}
+
+function terminarRapidoSinGanador() {
+    if (modo !== "rapido") return;
+    pararRapido();
+    revelarTodo();
+    if (tipoRapido === "medio") {
+        // Nadie lo resuelve: el turno sigue el orden normal, como si fuera un panel más
+        mostrarDialogo({
+            icono: "🤷",
+            titulo: "Nadie lo ha resuelto",
+            texto: "Sin puntos para nadie. Seguimos con el siguiente panel.",
+            tipo: "info",
+            botones: [{ texto: "Siguiente panel", clase: "btn-ok", accion: () => { turno = turnoAntesRapido; siguientePanel(); } }]
+        });
+    } else {
+        const elegido = participantesRapido[Math.floor(Math.random() * participantesRapido.length)];
+        mostrarDialogo({
+            icono: "🎲",
+            titulo: "Nadie lo ha resuelto",
+            texto: `Lo decide la suerte: ${jugadores[elegido].nombre} juega el panel final.`,
+            tipo: "info",
+            botones: [{ texto: "Al panel final", clase: "btn-ok", accion: () => iniciarFinal(elegido) }]
+        });
+    }
+}
+
+/* =====================================================================
+   PANEL FINAL: solo el ganador, letras de regalo, elige 3 consonantes
+   y 1 vocal y tiene pocos segundos para resolver
+   ===================================================================== */
+let faseFinal = "sobre";       // sobre | elegir | resolver | fin
+let eleccionFinal = { cons: [], voc: [] };
+let premioFinal = null;
+let finalista = null;
+let resultadoFinal = null;
+
+function azar(lista) { return lista[Math.floor(Math.random() * lista.length)]; }
+
+function iniciarFinal(i) {
+    modo = "final";
+    finalista = i;
+    turno = i;
+    faseFinal = "sobre";
+    eleccionFinal = { cons: [], voc: [] };
+    const categoria = prepararTablero(sessionStorage.getItem("panel_final") || sessionStorage.getItem("panel6"));
+    fase = "final";
+    jugadores.forEach(j => j.ronda = 0);
+    $("chipPanel").textContent = "PANEL FINAL";
+    $("chipPanel").classList.add("ultimo");
+    $("boteCaja").hidden = true;
+    refrescar();
+    mostrarEntradilla(categoria, {
+        titulo: "PANEL FINAL",
+        extra: `${jugadores[i].nombre} juega solo por un gran premio`,
+        color: jugadores[i].color,
+        alCerrar: elegirSobre
+    });
+}
+
+function elegirSobre() {
+    // 4 sobres: uno grande, uno mediano y dos graciosos, mezclados
+    let g = PREMIOS_FINAL.graciosos.slice();
+    const sobres = [azar(PREMIOS_FINAL.grandes), azar(PREMIOS_FINAL.medianos)];
+    sobres.push(g.splice(Math.floor(Math.random() * g.length), 1)[0], azar(g));
+    sobres.sort(() => Math.random() - 0.5);
+    mostrarDialogo({
+        icono: "✉️",
+        titulo: "Elige un sobre",
+        texto: `${jugadores[finalista].nombre}, en uno de estos sobres está tu premio. Puede ser algo enorme... o algo ridículo. Lo sabrás al final.`,
+        tipo: "final",
+        botones: sobres.map((p, k) => ({
+            texto: `✉️ Sobre ${k + 1}`,
+            clase: "btn-sobre",
+            accion: () => { premioFinal = p; regalarLetras(); }
+        }))
+    });
+}
+
+function regalarLetras() {
+    LETRAS_REGALO.forEach(l => { letrasDichas.add(l); revelarLetra(l); });
+    faseFinal = "elegir";
+    sonido("bien");
+    avisoRapido(`Letras de regalo: ${LETRAS_REGALO.join(" ")}`, "bien", 3500);
+    refrescar();
+}
+
+function elegirLetraFinal(letra) {
+    if (faseFinal !== "elegir" || letrasDichas.has(letra)) return;
+    const lista = VOCALES.includes(letra) ? eleccionFinal.voc : eleccionFinal.cons;
+    const max = VOCALES.includes(letra) ? 1 : 3;
+    const pos = lista.indexOf(letra);
+    if (pos >= 0) lista.splice(pos, 1);          // quitar si ya estaba elegida
+    else if (lista.length < max) lista.push(letra);
+    else { lista.shift(); lista.push(letra); }   // cambia la más antigua
+    refrescar();
+}
+
+function descubrirFinal() {
+    if (faseFinal !== "elegir" || eleccionFinal.cons.length !== 3 || eleccionFinal.voc.length !== 1) return;
+    faseFinal = "resolver";
+    const letras = [...eleccionFinal.cons, ...eleccionFinal.voc];
+    letras.forEach(l => { letrasDichas.add(l); revelarLetra(l); });
+    refrescar();
+    setTimeout(() => abrirResolver({
+        segundos: segundosPara(TIEMPO_FINAL),
+        titulo: `¡Resuelve! ${segundosPara(TIEMPO_FINAL)} segundos`,
+        cancelable: false,
+        alAcertar: () => terminarFinal(true),
+        alFallar: () => terminarFinal(false)
+    }), 2200);
+}
+
+function terminarFinal(acierto) {
+    faseFinal = "fin";
+    revelarTodo();
+    const j = jugadores[finalista];
+    const p = premioFinal;
+    if (acierto && p.puntos) j.total += p.puntos;
+    resultadoFinal = { acierto, premio: p, nombre: j.nombre };
+    refrescar();
+    const gracioso = PREMIOS_FINAL.graciosos.includes(p);
+    sonido(acierto ? "bote" : "mal");
+    setTimeout(() => mostrarDialogo({
+        icono: p.icono,
+        titulo: acierto ? "¡LO HAS RESUELTO!" : "¡Oooh! Se acabó el tiempo",
+        texto: acierto
+            ? `Abrimos el sobre... ¡${j.nombre} se lleva ${p.texto.toLowerCase()}!${gracioso ? " Bueno... algo es algo." : ""}`
+            : `Abrimos el sobre... había ${p.texto.toLowerCase()}.${gracioso ? " ¡Tampoco te pierdes tanto!" : " ¡Qué pena!"}`,
+        tipo: acierto ? "bote" : "mal",
+        botones: [{ texto: "Ver clasificación", clase: "btn-ok", accion: mostrarPodio }]
+    }), 1200);
+}
+
+function refrescarFinal() {
+    const n = eleccionFinal;
+    $("btnGirar").textContent = "DESCUBRIR LETRAS";
+    $("btnGirar").disabled = !(faseFinal === "elegir" && n.cons.length === 3 && n.voc.length === 1);
+    document.querySelectorAll(".tecla").forEach(b => {
+        const l = b.dataset.letra;
+        const usada = letrasDichas.has(l);
+        b.classList.toggle("usada", usada);
+        b.classList.toggle("elegida", n.cons.includes(l) || n.voc.includes(l));
+        b.disabled = usada || faseFinal !== "elegir";
+    });
+    $("instruccion").textContent = faseFinal === "elegir"
+        ? `Elige 3 consonantes (${n.cons.length}/3) y 1 vocal (${n.voc.length}/1)`
+        : faseFinal === "sobre" ? "Elige un sobre" : "";
+    document.querySelector(".bloque-letras").classList.toggle("resaltado", faseFinal === "elegir");
+    pintarMarcadores();
+}
+
+/* =====================================================================
+   ENTRADILLA DE CADA PANEL
+   ===================================================================== */
+// Ilustración de cada categoría: emoji principal + emojis que flotan alrededor + colores
+const ILUSTRACIONES = {
+    "REFRANES":                   { e: "📜", extra: ["🦉", "💬", "👵", "🍞"], c: ["#b8860b", "#5c3a00"] },
+    "CINE":                       { e: "🎬", extra: ["🍿", "🎥", "🎞️", "⭐"], c: ["#d7141f", "#3a0008"] },
+    "GEOGRAFIA":                  { e: "🌍", extra: ["🗺️", "🏔️", "🧭", "✈️"], c: ["#1e9e6a", "#05324a"] },
+    "RECETAS":                    { e: "🍳", extra: ["🥘", "🍅", "🧄", "🥖"], c: ["#ff8a3d", "#5a1e00"] },
+    "LITERATURA":                 { e: "📚", extra: ["✒️", "📖", "🪶", "🎩"], c: ["#7b4bd1", "#1c0f45"] },
+    "TE HAS HECHO MAYOR SI":      { e: "👴", extra: ["👓", "🕰️", "🧶", "📻"], c: ["#8a8fa8", "#222640"] },
+    "LLEGO EL AGUAFIESTAS Y DIJO":{ e: "🙄", extra: ["🎉", "☔", "🎈", "🥳"], c: ["#ff2fb4", "#3d0030"] },
+    "MUSICA":                     { e: "🎵", extra: ["🎸", "🎤", "🎹", "🎧"], c: ["#3d6bff", "#0b1550"] },
+    "DEPORTES":                   { e: "⚽", extra: ["🏀", "🎾", "🏆", "🚴"], c: ["#21b864", "#043a1c"] },
+    "TELEVISION":                 { e: "📺", extra: ["📡", "🎙️", "🎬", "🛋️"], c: ["#16c2c2", "#03343a"] },
+    "COSTUMBRES":                 { e: "💃", extra: ["🍷", "🎸", "🏠", "🥘"], c: ["#e6452f", "#3d0c05"] },
+    "CULTURA":                    { e: "🏛️", extra: ["🎭", "🖼️", "🏺", "🎻"], c: ["#c9a227", "#2f2200"] },
+    "CURIOSIDADES":               { e: "🔍", extra: ["💡", "❓", "🤔", "🧪"], c: ["#00c9a7", "#00332b"] },
+    "FRASES COTIDIANAS":          { e: "💬", extra: ["☕", "🏠", "🚌", "📱"], c: ["#ff6f61", "#3a0f0b"] },
+    "COMIDA":                     { e: "🍽️", extra: ["🍕", "🥗", "🍰", "🍷"], c: ["#ff8a3d", "#4a1a00"] },
+    "VIAJES":                     { e: "✈️", extra: ["🧳", "🗺️", "🏝️", "📸"], c: ["#2fa8ff", "#062a4a"] },
+    "LIBROS":                     { e: "📚", extra: ["📖", "🔖", "✒️", "🤓"], c: ["#7b4bd1", "#1c0f45"] },
+    "RIOS DE ESPAÑA":             { e: "🏞️", extra: ["🌊", "🐟", "🌉", "🛶"], c: ["#1e88e5", "#06264a"] },
+    "PERSONAJES FAMOSOS":         { e: "⭐", extra: ["🎭", "🏆", "🎬", "📸"], c: ["#e0a100", "#3a2500"] },
+    "CANTANTES DE AYER":          { e: "🎤", extra: ["📻", "🎶", "💃", "🌟"], c: ["#d6336c", "#3d0a1f"] },
+    "PREGUNTA":                   { e: "❓", extra: ["🤔", "💡", "📚", "🎓"], c: ["#0ea5e9", "#082f49"] },
+    "CANCIONES DE AYER":          { e: "📀", extra: ["🎼", "🎵", "📻", "🎷"], c: ["#9c27b0", "#2a0838"] }
+};
+const ILUSTRACION_DEFECTO = { e: "✨", extra: ["🎡", "⭐", "🎲", "🎁"], c: ["#7b2ff7", "#150a40"] };
+
+let alCerrarEntradilla = null;
+function mostrarEntradilla(categoria, { titulo, extra, color, alCerrar = null }) {
+    alCerrarEntradilla = alCerrar;
+    const clave = categoria.toUpperCase().replace(/[ÁÉÍÓÚÜ]/g, l => SIN_TILDE[l]).trim();
+    const il = ILUSTRACIONES[clave] || ILUSTRACION_DEFECTO;
+    const ent = $("entradilla");
+    ent.style.setProperty("--e1", il.c[0]);
+    ent.style.setProperty("--e2", il.c[1]);
+    $("entNumero").textContent = titulo;
+    $("entCategoria").textContent = categoria;
+
+    const ilu = $("entIlustracion");
+    ilu.innerHTML = "";
+    const principal = document.createElement("span");
+    principal.className = "ent-principal";
+    principal.textContent = il.e;
+    ilu.appendChild(principal);
+    il.extra.forEach((e, i) => {
+        const x = document.createElement("span");
+        x.className = "ent-satelite s" + i;
+        x.textContent = e;
+        ilu.appendChild(x);
+    });
+
+    $("entExtra").textContent = extra;
+    $("entExtra").style.color = color;
+
+    ent.hidden = false;
+    ent.classList.remove("saliendo");
+    sonido("bote");
+    setTimeout(() => $("btnEntradilla").focus(), 300);
+}
+
+function cerrarEntradilla() {
+    const ent = $("entradilla");
+    if (ent.hidden) return;
+    ent.classList.add("saliendo");
+    setTimeout(() => {
+        ent.hidden = true;
+        if (alCerrarEntradilla) alCerrarEntradilla();
+        else anunciarTurno();
+    }, 450);
+}
+
+/* =====================================================================
+   RULETA
+   ===================================================================== */
+const canvas = $("ruleta");
+const ctx = canvas.getContext("2d");
+const centro = canvas.width / 2;
+const radio = centro - 46;
+let anguloActual = Math.random() * Math.PI * 2;
+let girando = false;
+let animandoLuces = false;
+let gajoResultado = null;
+
+function anguloGajo() { return (2 * Math.PI) / gajos.length; }
+
+function dibujarRuleta(tiempo = 0) {
+    const s = anguloGajo();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Aro exterior dorado
+    const aro = ctx.createRadialGradient(centro, centro, radio, centro, centro, radio + 34);
+    aro.addColorStop(0, "#7a4a00");
+    aro.addColorStop(0.3, "#ffd970");
+    aro.addColorStop(0.7, "#e09b0b");
+    aro.addColorStop(1, "#5c3500");
+    ctx.beginPath();
+    ctx.arc(centro, centro, radio + 32, 0, Math.PI * 2);
+    ctx.fillStyle = aro;
+    ctx.fill();
+
+    // Gajos
+    gajos.forEach((g, i) => {
+        const a0 = anguloActual + i * s;
+        const a1 = a0 + s;
+        ctx.beginPath();
+        ctx.moveTo(centro, centro);
+        ctx.arc(centro, centro, radio, a0, a1);
+        ctx.closePath();
+        const grad = ctx.createRadialGradient(centro, centro, 40, centro, centro, radio);
+        grad.addColorStop(0, aclarar(g.color, 0.25));
+        grad.addColorStop(1, g.color);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.stroke();
+
+        // Texto a lo largo del radio
+        ctx.save();
+        ctx.translate(centro, centro);
+        ctx.rotate(a0 + s / 2);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = g.tinta || "#ffffff";
+        const lineas = g.texto.split("\n");
+        const largo = Math.max(...lineas.map(l => l.length));
+        const tam = lineas.length > 1 ? 16 : (largo <= 4 ? 32 : (largo <= 6 ? 24 : 18));
+        ctx.font = `800 ${tam}px Poppins, Arial, sans-serif`;
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 3;
+        lineas.forEach((l, k) => ctx.fillText(l, radio - 16, (k - (lineas.length - 1) / 2) * (tam + 2)));
+        ctx.restore();
+    });
+
+    // Bombillas del aro
+    const nBombillas = gajos.length * 2;
+    for (let i = 0; i < nBombillas; i++) {
+        const a = (i / nBombillas) * Math.PI * 2;
+        const x = centro + Math.cos(a) * (radio + 17);
+        const y = centro + Math.sin(a) * (radio + 17);
+        const encendida = (Math.floor(tiempo / 180) + i) % 2 === 0;
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = encendida ? "#fffbe0" : "#a8741a";
+        ctx.shadowColor = encendida ? "#fff2a8" : "transparent";
+        ctx.shadowBlur = encendida ? 14 : 0;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+    }
+
+    // Centro
+    const hub = ctx.createRadialGradient(centro - 12, centro - 12, 5, centro, centro, 62);
+    hub.addColorStop(0, "#fff6cf");
+    hub.addColorStop(0.45, "#ffc93c");
+    hub.addColorStop(1, "#8a5600");
+    ctx.beginPath();
+    ctx.arc(centro, centro, 60, 0, Math.PI * 2);
+    ctx.fillStyle = hub;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#5c3500";
+    ctx.stroke();
+    // anillo interior decorativo
+    ctx.beginPath();
+    ctx.arc(centro, centro, 34, 0, Math.PI * 2);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(255, 246, 207, 0.7)";
+    ctx.stroke();
+
+    // Puntero arriba
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(centro - 24, 4);
+    ctx.lineTo(centro + 24, 4);
+    ctx.lineTo(centro, 62);
+    ctx.closePath();
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#d7141f";
+    ctx.stroke();
+    ctx.restore();
+}
+
+function aclarar(hex, cant) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.round(r + (255 - r) * cant);
+    g = Math.round(g + (255 - g) * cant);
+    b = Math.round(b + (255 - b) * cant);
+    return `rgb(${r},${g},${b})`;
+}
+
+// Índice del gajo que queda bajo el puntero (arriba)
+function gajoBajoPuntero() {
+    const s = anguloGajo();
+    const dos = Math.PI * 2;
+    const rel = (((-Math.PI / 2 - anguloActual) % dos) + dos) % dos;
+    return Math.floor(rel / s) % gajos.length;
+}
+
+// Si el puntero se queda casi en la raya entre dos gajos, la ruleta avanza o
+// retrocede un poco (al azar) para que quede claramente dentro de uno de ellos.
+const MARGEN_RAYA = 0.15;   // fracción del gajo que se considera "en la raya"
+function ajustarSiEstaEnLaRaya(alTerminar) {
+    const s = anguloGajo();
+    const dos = Math.PI * 2;
+    const pos = ((((-Math.PI / 2 - anguloActual) % dos) + dos) % dos) / s;   // posición en "gajos"
+    const raya = Math.round(pos);
+    if (Math.abs(pos - raya) >= MARGEN_RAYA) { alTerminar(); return; }
+
+    const sentido = Math.random() < 0.5 ? -1 : 1;              // a un lado u otro de la raya
+    const destino = raya + sentido * (0.25 + Math.random() * 0.2);
+    const desde = anguloActual;
+    const hasta = anguloActual - (destino - pos) * s;
+    const duracion = 600;
+    let inicio = null;
+    function paso(t) {
+        if (inicio === null) inicio = t;
+        const k = Math.min(1, (t - inicio) / duracion);
+        const suave = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        anguloActual = desde + (hasta - desde) * suave;
+        dibujarRuleta(t);
+        if (k < 1) requestAnimationFrame(paso);
+        else { sonido("tic"); alTerminar(); }
+    }
+    requestAnimationFrame(paso);
+}
+
+function abrirRuleta() {
+    if (fase !== "girar" || consonantesRestantes() === 0) return;
+    $("capaRuleta").hidden = false;
+    $("btnLanzar").hidden = false;
+    $("resultadoCaja").hidden = true;
+    animandoLuces = true;
+    const luces = t => {
+        if (!animandoLuces) return;
+        if (!girando) dibujarRuleta(t);
+        requestAnimationFrame(luces);
+    };
+    requestAnimationFrame(luces);
+}
+
+function girarRuleta() {
+    if (girando) return;
+    girando = true;
+    $("btnLanzar").hidden = true;
+
+    // Velocidad en radianes por "fotograma de 60 Hz". El giro va por tiempo real,
+    // así dura lo mismo (unos 8 segundos) en cualquier pantalla.
+    let velocidad = Math.random() * 0.3 + 0.35;
+    const friccion = 0.9885;   // más alto = giro más largo
+    let ultimoGajo = gajoBajoPuntero();
+    let tAnterior = null;
+
+    function animar(t) {
+        const pasos = tAnterior === null ? 1 : Math.min((t - tAnterior) / (1000 / 60), 30);
+        tAnterior = t;
+        velocidad *= Math.pow(friccion, pasos);
+        anguloActual += velocidad * pasos;
+        dibujarRuleta(t);
+        const g = gajoBajoPuntero();
+        if (g !== ultimoGajo) { ultimoGajo = g; sonido("tic"); }
+        if (velocidad > 0.002) {
+            requestAnimationFrame(animar);
+        } else {
+            ajustarSiEstaEnLaRaya(() => {
+                girando = false;
+                mostrarResultado();
+            });
+        }
+    }
+    requestAnimationFrame(animar);
+}
+
+function mostrarResultado() {
+    indiceResultado = gajoBajoPuntero();
+    gajoResultado = gajos[indiceResultado];
+    const r = $("resultado");
+    r.textContent = gajoResultado.tipo === "bote" ? `BOTE · ${bote}` : gajoResultado.texto.replace("\n", " ");
+    r.style.background = gajoResultado.color;
+    r.style.color = gajoResultado.tinta || "#fff";
+    $("resultadoCaja").hidden = false;
+    $("btnContinuar").focus();
+}
+
+function cerrarRuleta() {
+    $("capaRuleta").hidden = true;
+    animandoLuces = false;
+    aplicarTirada(gajoResultado);
+}
+
+function aplicarTirada(g) {
+    const j = jugadores[turno];
+    switch (g.tipo) {
+        case "valor":
+            valorTirada = g.valor;
+            fase = "consonante";
+            refrescar();
+            break;
+        case "bote":
+            valorTirada = "BOTE";
+            fase = "consonante";
+            sonido("bote");
+            refrescar();
+            break;
+        case "comodin":
+        case "vocales":
+        case "quedo": {
+            j.gajos[g.tipo]++;
+            // El gajo sale de la ruleta para el resto de la partida
+            gajosPartida[indiceResultado] = { ...REEMPLAZO[g.tipo] };
+            gajos[indiceResultado] = { ...REEMPLAZO[g.tipo] };
+            dibujarRuleta();
+            sonido("comodin");
+            const explicacion = {
+                comodin: "Podrá usarlo para no perder el turno cuando falle.",
+                vocales: "Cuando quiera, podrá usarlo para descubrir todas las vocales que queden en el panel.",
+                quedo:   "Cuando quiera, podrá usarlo para robar un Comodín o un Todas las vocales a otro jugador."
+            }[g.tipo];
+            mostrarDialogo({
+                icono: ESPECIALES[g.tipo].icono,
+                titulo: "¡" + ESPECIALES[g.tipo].nombre.toUpperCase() + "!",
+                texto: `${j.nombre} se guarda el gajo ${ESPECIALES[g.tipo].nombre} y vuelve a girar. ${explicacion}`,
+                tipo: "comodin"
+            });
+            fase = "girar";
+            refrescar();
+            break;
+        }
+        case "pierde":
+            perderTurno("¡Pierde turno!", "Has caído en Pierde turno.");
+            break;
+        case "sorpresa":
+            jugarSorpresa();
+            break;
+        case "quiebra":
+            j.total = 0;
+            j.ronda = 0;
+            sonido("mal");
+            mostrarDialogo({
+                icono: "💥",
+                titulo: "¡BANCARROTA!",
+                texto: `${j.nombre} pierde todos sus puntos. Pasa el turno.`,
+                tipo: "quiebra",
+                botones: [{ texto: "Continuar", clase: "btn-ok", accion: pasarTurno }]
+            });
+            fase = "espera";
+            refrescar();
+            break;
+    }
+}
+
+/* =====================================================================
+   SONIDO (sencillo, generado sin archivos)
+   ===================================================================== */
+let audioCtx = null;
+function sonido(tipo) {
+    if (!sonidoActivo) return;
+    try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const notas = {
+            tic:     [[1400, 0.03, "square", 0.04]],
+            letra:   [[880, 0.12, "sine", 0.15]],
+            bien:    [[660, 0.1, "triangle", 0.15], [880, 0.15, "triangle", 0.15]],
+            mal:     [[300, 0.18, "sawtooth", 0.08], [200, 0.3, "sawtooth", 0.08]],
+            comodin: [[784, 0.1, "triangle", 0.15], [988, 0.1, "triangle", 0.15], [1319, 0.2, "triangle", 0.15]],
+            bote:    [[523, 0.1, "triangle", 0.18], [659, 0.1, "triangle", 0.18], [784, 0.1, "triangle", 0.18], [1047, 0.35, "triangle", 0.18]]
+        }[tipo] || [];
+        let t = audioCtx.currentTime;
+        notas.forEach(([freq, dur, forma, vol]) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = forma;
+            o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g).connect(audioCtx.destination);
+            o.start(t);
+            o.stop(t + dur);
+            t += dur * 0.9;
+        });
+    } catch (e) { /* sin sonido */ }
+}
+
+/* =====================================================================
+   PODIO
+   ===================================================================== */
+function mostrarPodio() {
+    // Ordenados por puntos; en caso de empate, primero quien jugó el panel final
+    const orden = jugadores.slice().sort((a, b) =>
+        (b.total - a.total) || ((jugadores.indexOf(b) === finalista) - (jugadores.indexOf(a) === finalista)));
+    const poner = (idN, idP, j) => {
+        $(idN).textContent = j ? j.nombre : "";
+        $(idP).textContent = j ? j.total + " puntos" : "";
+    };
+    poner("primerLugarNombre", "primerLugarPuntuacion", orden[0]);
+    poner("segundoLugarNombre", "segundoLugarPuntuacion", orden[1]);
+    poner("tercerLugarNombre", "tercerLugarPuntuacion", orden[2]);
+    $("puestoTercero").style.display = orden[2] ? "" : "none";
+    $("podioPremio").textContent = resultadoFinal
+        ? (resultadoFinal.acierto
+            ? `Premio del panel final para ${resultadoFinal.nombre}: ${resultadoFinal.premio.icono} ${resultadoFinal.premio.texto}`
+            : `${resultadoFinal.nombre} no resolvió el panel final (había ${resultadoFinal.premio.icono} ${resultadoFinal.premio.texto.toLowerCase()})`)
+        : "";
+    $("podioModal").showModal();
+    generarConfeti();
+}
+
+const coloresConfeti = ["#ffc93c", "#ff4f81", "#34e0ff", "#7b2ff7", "#21b864", "#ffffff"];
+function generarConfeti() {
+    const cont = document.querySelector(".confetti-container");
+    cont.innerHTML = "";
+    for (let i = 0; i < 260; i++) {
+        const p = document.createElement("div");
+        p.className = "confetti-piece";
+        p.style.backgroundColor = coloresConfeti[Math.floor(Math.random() * coloresConfeti.length)];
+        p.style.setProperty("--x-start", Math.random() * 100 + "%");
+        p.style.setProperty("--x-end", Math.random() * 100 + "%");
+        p.style.setProperty("--rot-end", Math.random() * 720 + "deg");
+        p.style.animationDelay = (Math.random() * 2) + "s";
+        p.style.animationDuration = (3 + Math.random() * 2) + "s";
+        cont.appendChild(p);
+    }
+}
+
+/* =====================================================================
+   EVENTOS E INICIO
+   ===================================================================== */
+$("btnGirar").addEventListener("click", () => modo === "final" ? descubrirFinal() : abrirRuleta());
+$("btnPista").addEventListener("click", darPista);
+$("btnRapidoNadie").addEventListener("click", terminarRapidoSinGanador);
+$("btnLanzar").addEventListener("click", girarRuleta);
+$("btnContinuar").addEventListener("click", cerrarRuleta);
+$("btnResolver").addEventListener("click", resolverNormal);
+$("btnEntradilla").addEventListener("click", cerrarEntradilla);
+$("btnEnviarRespuesta").addEventListener("click", comprobarRespuesta);
+$("btnCancelarRespuesta").addEventListener("click", cancelarResolver);
+$("btnVolverJugar").addEventListener("click", () => { window.location.href = "index.html"; });
+$("btnSonido").addEventListener("click", () => {
+    sonidoActivo = !sonidoActivo;
+    $("btnSonido").textContent = sonidoActivo ? "🔊" : "🔇";
+});
+$("inputModal").addEventListener("input", function () { this.value = this.value.toUpperCase(); });
+$("inputModal").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); comprobarRespuesta(); }
+});
+
+// Teclado físico: consonante tras girar, vocal para comprar
+document.addEventListener("keydown", e => {
+    if (document.querySelector("dialog[open]")) return;
+    if (!$("entradilla").hidden) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cerrarEntradilla(); }
+        return;
+    }
+    if (!$("capaRuleta").hidden) {
+        if ((e.key === " " || e.key === "Enter") && !girando) {
+            e.preventDefault();
+            if (!$("btnLanzar").hidden) girarRuleta();
+            else if (!$("resultadoCaja").hidden) cerrarRuleta();
+        }
+        return;
+    }
+    if (modo === "rapido") {
+        if (["1", "2", "3"].includes(e.key)) pulsarRapido(Number(e.key) - 1);
+        return;
+    }
+    const l = e.key.toUpperCase();
+    if (l.length !== 1) return;
+    if (CONSONANTES.includes(l) || VOCALES.includes(l)) pulsarTecla(l);
+});
+
+construirTablero();
+construirTeclado();
+cargarPanel();
+</script>
+</body>
+</html>

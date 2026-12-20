@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Generar frases.js</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .caja { max-width: 620px; margin: 60px auto; }
+        .caja p, .caja li { line-height: 1.5; }
+        .estado { margin-top: 14px; font-weight: 600; }
+    </style>
+</head>
+<body>
+<div class="luces"></div>
+<section class="tarjeta caja">
+    <h1>Generar frases.js</h1>
+    <p>Sirve para cambiar las frases que el juego carga automáticamente.</p>
+    <ol>
+        <li>Pulsa el botón y elige tu CSV (frases <b>CATEGORIA:FRASE</b> separadas por <b>;</b>).
+            Para un panel pregunta: <b>PREGUNTA:¿QUE RIO PASA POR SEVILLA?|GUADALQUIVIR</b>
+            (si vale más de una respuesta, sepáralas con <b>/</b>).</li>
+        <li>Se descargará un archivo <b>frases.js</b>.</li>
+        <li>Muévelo a la carpeta del juego, sustituyendo al que hay.</li>
+    </ol>
+    <button type="button" class="btn btn-jugar" id="btnElegir">ELEGIR CSV</button>
+    <input type="file" id="fichero" accept=".csv,.CSV,.txt" hidden>
+    <div class="estado" id="estado"></div>
+</section>
+<script>
+    const fichero = document.getElementById("fichero");
+    document.getElementById("btnElegir").addEventListener("click", () => fichero.click());
+    fichero.addEventListener("change", e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const lector = new FileReader();
+        lector.onload = ev => {
+            const texto = ev.target.result.replace(/\r/g, "").trim();
+            const n = texto.split(";").map(x => x.trim()).filter(x => x.indexOf(":") > 0).length;
+            const estado = document.getElementById("estado");
+            if (n < 9) {
+                estado.textContent = `Ese archivo solo tiene ${n} frases válidas: hacen falta al menos 9.`;
+                estado.style.color = "#ff8a80";
+                return;
+            }
+            const seguro = texto.replace(/\\/g, "\\\\").replace(/`/g, "\\`").replace(/\$\{/g, "\\${");
+            const js = "// Frases del juego, cargadas automáticamente por index.html.\n"
+                + "// Formato: \"CATEGORIA:FRASE\" separadas por \";\".\n"
+                + "// Preguntas (solo salen en el panel 3): \"PREGUNTA:¿...?|RESPUESTA\" (varias respuestas válidas con \"/\").\n"
+                + "// Para cambiarlas: abre generar_frases.html, elige tu CSV y guarda el frases.js que descarga\n"
+                + "// en esta misma carpeta (sustituyendo a este).\n"
+                + "// Origen: " + f.name + "\n"
+                + "const FRASES_INCLUIDAS = `\n" + seguro + "\n`;\n";
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([js], { type: "text/javascript" }));
+            a.download = "frases.js";
+            a.click();
+            estado.textContent = `✔ frases.js creado con ${n} frases de ${f.name}. Muévelo a la carpeta del juego.`;
+            estado.style.color = "#7dffa8";
+        };
+        lector.readAsText(f);
+    });
+</script>
+</body>
+</html>
