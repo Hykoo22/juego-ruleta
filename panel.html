@@ -176,6 +176,8 @@ const PRECIO_VOCAL  = 50;
 const BOTE_INICIAL  = 500;   // con lo que arranca el bote en el último panel
 
 const COLORES_JUGADOR = ["#ffd93b", "#3aa0ff", "#ff5a4e"];
+// Fondo de la tarjeta de cada jugador en el marcador: su color en tono oscuro (de claro a oscuro)
+const FONDOS_JUGADOR = [["#6a5216", "#2c2110"], ["#1f4d8c", "#13234f"], ["#5a2131", "#2a1024"]];
 
 // Gajos de la ruleta (mismo reparto que la ruleta original + gajos especiales)
 // tipo: valor | pierde | quiebra | comodin | vocales | quedo | extra | doy | sorpresa | bote
@@ -508,6 +510,8 @@ function pintarMarcadores() {
         const tarjeta = document.createElement("div");
         tarjeta.className = "tarjeta-jugador" + (i === turno ? " activo" : "");
         tarjeta.style.setProperty("--c", j.color);
+        tarjeta.style.setProperty("--f1", FONDOS_JUGADOR[i][0]);
+        tarjeta.style.setProperty("--f2", FONDOS_JUGADOR[i][1]);
 
         const nombre = document.createElement("div");
         nombre.className = "tj-nombre";

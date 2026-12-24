@@ -81,9 +81,12 @@
     width: 250px;
     padding: 10px 14px 10px 18px;
     border-radius: 18px;
-    background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+    /* Fondo en el color del jugador, oscurecido para que case con el fondo nocturno */
+    background:
+        linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,0) 60%),
+        linear-gradient(160deg, var(--f1), var(--f2));
     border: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
-    opacity: .7;
+    opacity: .85;
     transition: all .3s ease;
 }
 .tarjeta-jugador::before {
@@ -99,6 +102,9 @@
     transform: translateY(-3px) scale(1.04);
     border-color: var(--c);
     box-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent);
+    background:
+        linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,0) 60%),
+        linear-gradient(160deg, color-mix(in srgb, var(--f1) 80%, var(--c)), var(--f1));
 }
 .tarjeta-jugador.activo .tj-nombre::after { content: "  ◀ TURNO"; font-size: 11px; color: var(--c); letter-spacing: 2px; }
 .tj-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 24px; }
@@ -110,12 +116,12 @@
     align-items: center;
     padding: 4px 8px 2px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, .28);
+    background: rgba(0, 0, 0, .34);
 }
 .tj-etiqueta { font-size: 10px; font-weight: 800; letter-spacing: 3px; opacity: .75; }
 .tj-valor { font-family: "Bebas Neue", sans-serif; font-size: 34px; line-height: 1.05; }
-.tj-ronda .tj-valor { color: var(--c); }
-.tj-total { background: color-mix(in srgb, var(--c) 22%, rgba(0,0,0,.3)); }
+.tj-ronda .tj-valor { color: color-mix(in srgb, var(--c) 75%, #fff); }
+.tj-total { background: color-mix(in srgb, var(--c) 18%, rgba(0,0,0,.38)); }
 .tj-total .tj-valor { color: #fff; }
 .tj-comodines { color: #3fffd2; font-size: 18px; letter-spacing: 2px; text-shadow: 0 0 10px #00c9a7; }
 
