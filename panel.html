@@ -196,7 +196,7 @@ const GAJOS_BASE = [
     { texto: "200",          tipo: "valor",   valor: 200,  color: "#ffd23f", tinta: "#3a2a00" },
     { texto: "1000",         tipo: "valor",   valor: 1000, color: "#d7141f", tinta: "#ffe27a" },
     { texto: "CONSONANTE\nEXTRA", tipo: "extra",           color: "#0d9488", tinta: "#ffffff" },   // antes era un 25
-    { texto: "PIERDE TURNO", tipo: "pierde",               color: "#eceaf5", tinta: "#2b2540" },
+    { texto: "75",           tipo: "valor",   valor: 75,   color: "#3d6bff" },   // antes era un PIERDE TURNO (Sergio: se caía demasiado)
     { texto: "150",          tipo: "valor",   valor: 150,  color: "#ff4f81" },
     { texto: "25",           tipo: "valor",   valor: 25,   color: "#ff8a3d" },
     { texto: "100",          tipo: "valor",   valor: 100,  color: "#21b864" },
@@ -249,7 +249,7 @@ const TIEMPO_RAPIDO    = { base: 12, porLetra: 0.25, min: 15, max: 30 };   // se
 
 // Panel final
 const LETRAS_REGALO = ["R", "F", "T", "L", "O"];
-const TIEMPO_FINAL  = { base: 10, porLetra: 0.3, min: 20, max: 30 };
+// El panel final usa el mismo tiempo que los paneles normales (TIEMPO_RESOLVER)
 
 // Panel pregunta: la frase es "PREGUNTA:¿...?|RESPUESTA" (varias respuestas válidas con "/")
 const PREMIO_RESPUESTA = 200;
@@ -1526,8 +1526,8 @@ function descubrirFinal() {
     letras.forEach(l => { letrasDichas.add(l); revelarLetra(l); });
     refrescar();
     setTimeout(() => abrirResolver({
-        segundos: segundosPara(TIEMPO_FINAL),
-        titulo: `¡Resuelve! ${segundosPara(TIEMPO_FINAL)} segundos`,
+        segundos: segundosPara(TIEMPO_RESOLVER),
+        titulo: `¡Resuelve! ${segundosPara(TIEMPO_RESOLVER)} segundos`,
         cancelable: false,
         alAcertar: () => terminarFinal(true),
         alFallar: () => terminarFinal(false)
