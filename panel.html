@@ -1965,25 +1965,18 @@ function aplicarTirada(g) {
             jugarSorpresa();
             break;
         case "quiebra": {
-            // Se pierden los puntos de este panel y todos los gajos especiales guardados
-            // (no vuelven a la ruleta). El total de paneles anteriores y el bote se mantienen.
+            // Solo se pierden los puntos de este panel. Los gajos especiales,
+            // el total de paneles anteriores y el bote se mantienen.
             const perdido = j.ronda;
-            const gajosPerdidos = Object.keys(ESPECIALES)
-                .filter(t => j.gajos[t] > 0)
-                .map(t => `${ESPECIALES[t].icono} ${ESPECIALES[t].nombre}${j.gajos[t] > 1 ? " ×" + j.gajos[t] : ""}`);
             j.ronda = 0;
-            Object.keys(j.gajos).forEach(t => j.gajos[t] = 0);
-            const partes = [];
-            if (perdido > 0) partes.push(`los ${perdido} puntos de este panel`);
-            if (gajosPerdidos.length) partes.push(`sus gajos (${gajosPerdidos.join(" · ")})`);
             sonido("mal");
             mostrarDialogo({
                 icono: "💥",
                 titulo: "¡BANCARROTA!",
-                texto: (partes.length
-                    ? `${j.nombre} pierde ${partes.join(" y ")}.`
-                    : `${j.nombre} no tenía puntos en este panel ni gajos.`)
-                    + ` Conserva su total de ${j.total}. Pasa el turno.`,
+                texto: (perdido > 0
+                    ? `${j.nombre} pierde los ${perdido} puntos de este panel.`
+                    : `${j.nombre} no tenía puntos en este panel.`)
+                    + ` Conserva su total de ${j.total} y sus gajos. Pasa el turno.`,
                 tipo: "quiebra",
                 botones: [{ texto: "Continuar", clase: "btn-ok", accion: pasarTurno }]
             });
