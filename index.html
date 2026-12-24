@@ -53,16 +53,19 @@
                 <ul>
                     <li>Gira la ruleta y di una consonante: ganas el valor del gajo por cada vez que aparezca.</li>
                     <li>Comprar una vocal cuesta 50 puntos del panel.</li>
-                    <li><b>Pierde turno</b> pasa al siguiente jugador. <b>Bancarrota</b> deja tu marcador a 0.</li>
-                    <li><b>Comodín</b>, <b>Todas las vocales</b> y <b>Me lo quedo</b>: si caes en ellos te los guardas para toda la partida, vuelves a girar y el gajo desaparece de la ruleta.</li>
+                    <li><b>Pierde turno</b> pasa al siguiente jugador. <b>Bancarrota</b> te quita los puntos de ese panel y todos tus gajos especiales (el total de los paneles anteriores y el bote no se pierden).</li>
+                    <li><b>Comodín</b>, <b>Todas las vocales</b>, <b>Me lo quedo</b> y <b>Consonante extra</b>: si caes en ellos te los guardas para toda la partida, vuelves a girar y el gajo desaparece de la ruleta.</li>
                     <li><b>Comodín</b>: úsalo para no perder el turno cuando falles (no sirve contra la Bancarrota).</li>
                     <li><b>Todas las vocales</b>: descubre de golpe las vocales que queden en el panel.</li>
-                    <li><b>Me lo quedo</b>: roba a otro jugador su Comodín o su Todas las vocales.</li>
+                    <li><b>Me lo quedo</b>: quita a otro jugador sus Comodín, Todas las vocales y Consonante extra, y los puntos que lleve en ese panel.</li>
+                    <li><b>Consonante extra</b>: si llegas al panel final, eliges una consonante más (4 en vez de 3).</li>
+                    <li><b>Se lo doy</b>: tienes que dar a otro jugador todos tus gajos especiales y los puntos que lleves en ese panel; luego vuelves a girar.</li>
                     <li><b>Sorpresa</b>: puede ser x2, puntos al azar, Bancarrota, Pierde turno o un castigo de 1 o 2 turnos sin jugar.</li>
                     <li>En cada partida, uno de los paneles del 2 al 5 es especial: o un <b>panel rápido</b> (las letras salen solas y quien maneja el juego pulsa el color, o la tecla 1, 2, 3, de quien quiera resolver) o un <b>panel pregunta</b>.</li>
-                    <li>El ganador juega el <b>panel final</b>: elige un sobre, recibe R F T L O, elige 3 consonantes y 1 vocal y tiene de 20 a 30 segundos (según lo larga que sea la frase).</li>
+                    <li>El ganador juega el <b>panel final</b>: elige un sobre, recibe R F T L O, elige 3 consonantes y 1 vocal y tiene de 20 a 30 segundos (según lo larga que sea la frase). Si no lo resuelve, se enseña la solución unos segundos.</li>
                     <li>💡 Una <b>pista del presentador</b> por panel.</li>
                     <li>En el <b>panel pregunta</b>, quien la resuelve puede ganar 200 puntos más si acierta la respuesta.</li>
+                    <li>En una partida no se repite ninguna categoría.</li>
                     <li><b>Bote</b> (solo en el último panel): si caes en él y aciertas la consonante, te llevas todo lo acumulado en ese panel.</li>
                 </ul>
             </details>
@@ -185,11 +188,17 @@
         }
 
         // Frases al azar sin repetir las de partidas anteriores (si se acaban, nuevo ciclo).
-        // Las de categoría PREGUNTA ("PREGUNTA:¿...?|RESPUESTA") solo salen en el panel 3.
+        // Las de categoría PREGUNTA ("PREGUNTA:¿...?|RESPUESTA") salen en el panel especial.
+        // En una misma partida no se repite ninguna categoría (mientras haya categorías distintas).
         const esPregunta = f => f.toUpperCase().startsWith("PREGUNTA:") && f.indexOf("|") > 0;
         const preguntas = frasesCSV.filter(esPregunta);
         const normales  = frasesCSV.filter(f => !esPregunta(f));
         let jugadas = leerHistorial();
+
+        // Categoría de una frase ("CINE:..." -> "CINE"), sin tildes, para no repetirla en la partida
+        const categoriaDe = f => f.substring(0, f.indexOf(":")).trim().toUpperCase()
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const categoriasUsadas = new Set();
 
         function elegirDe(lista, n, yaElegidas) {
             const out = [];
@@ -200,8 +209,19 @@
                     pendientes = lista.filter(f => !yaElegidas.includes(f) && !out.includes(f));
                     if (pendientes.length === 0) break;
                 }
-                const k = Math.floor(Math.random() * pendientes.length);
-                out.push(pendientes.splice(k, 1)[0]);
+                // Primero frases de categorías que aún no han salido en esta partida
+                let candidatas = pendientes.filter(f => !categoriasUsadas.has(categoriaDe(f)));
+                if (candidatas.length === 0) {
+                    // Si las categorías que faltan ya se agotaron en partidas anteriores,
+                    // se vuelven a usar sus frases (nuevo ciclo solo para esas categorías)
+                    candidatas = lista.filter(f => !categoriasUsadas.has(categoriaDe(f)) && !out.includes(f) && !yaElegidas.includes(f));
+                    candidatas.forEach(f => { jugadas.delete(f); if (!pendientes.includes(f)) pendientes.push(f); });
+                    if (candidatas.length === 0) candidatas = pendientes;   // no hay más categorías: se repite
+                }
+                const elegida = candidatas[Math.floor(Math.random() * candidatas.length)];
+                pendientes.splice(pendientes.indexOf(elegida), 1);
+                categoriasUsadas.add(categoriaDe(elegida));
+                out.push(elegida);
             }
             return out;
         }
